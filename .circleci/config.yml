@@ -1,0 +1,27 @@
+version: 2.1
+parameters:
+  build_web:
+    type: boolean
+    default: false
+jobs:
+  web-preview:
+    docker:
+      - image: cimg/python:3.12-node
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Prepare web preview without deployment
+          command: bash .circleci/build-web.sh
+          no_output_timeout: 15m
+      - store_artifacts:
+          path: output
+          destination: web
+workflows:
+  manual-web:
+    when:
+      and:
+        - << pipeline.parameters.build_web >>
+        - equal: [circleci-manual, << pipeline.git.branch >>]
+    jobs:
+      - web-preview
