@@ -1,8 +1,16 @@
 {
-  "_huong_dan": "Sua so set con lai cho tung mon roi push len GitHub. So nguyen >= 0, 0 = het hang, null = chua cap nhat/khong gioi han. Dich vu farm khong nam trong kho.",
+  "_huong_dan": "Sua so set con lai cho tung mon roi push len GitHub. So nguyen >= 0, 0 = het hang, null = chua cap nhat/khong gioi han. Dich vu farm (s01-s08) cung co kho, 1 don vi = 1 set.",
   "updatedAt": null,
   "unit": "set",
   "stock": {
+    "s01": null,
+    "s02": null,
+    "s03": null,
+    "s04": null,
+    "s05": null,
+    "s06": null,
+    "s07": null,
+    "s08": null,
     "m01": null,
     "p01": 2171,
     "p02": null,

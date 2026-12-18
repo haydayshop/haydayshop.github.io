@@ -28,6 +28,7 @@
  *   already_processed và không trừ lại.
  * - Sheet kho: tab "Kho", cột A mã món, C tên món, G số món lẻ trong game.
  *   Gói: Thẻ màu (m01) 1.000 món/set, Bó hoa kim cương (p26) 50 món/set,
+ *   dịch vụ farm (s01-s08: Nâng Barn/Silo, Mở đất, Khai thác) 1 đơn vị/set,
  *   còn lại 100 món/set.
  */
 
@@ -66,6 +67,7 @@ function doPost(e) {
 function packOf_(id) {
   if (id === 'm01') return 1000;
   if (id === 'p26') return 50;
+  if (id.charAt(0) === 's') return 1;
   return 100;
 }
 

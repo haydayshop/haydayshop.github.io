@@ -7,7 +7,7 @@ inv = json.loads((root / "inventory.json").read_text(encoding="utf-8"))
 items = re.findall(r"\['([a-z]\d+)','([a-z]+)','([^']+)',(\d+),'([^']+)'", html)
 if not items:
     sys.exit("Khong tim thay danh sach mon trong index.html")
-goods = {i for i, cat, *_ in items if cat != "service"}
+goods = {i for i, cat, *_ in items}  # gom ca dich vu farm s01-s08
 stock = inv.get("stock")
 if not isinstance(stock, dict):
     sys.exit("inventory.json thieu truong stock")
