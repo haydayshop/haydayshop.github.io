@@ -193,12 +193,31 @@ function parseOrderText(text,items){
     if(pm){name=pm[1].trim();detail=pm[2].trim();}
     entries.push({name:name,detail:detail,full:rest,qty:qty,price:price,disc:disc||0});
   }
+  /* Nhập tắt không đánh số: "100 tag barn silo", "100 barn 50 silo", "barn 100 tag" */
+  if(!entries.length){
+    var restText=' '+normName(text)+' ';
+    var both=restText.match(/(\d+)\s*(?:tag\s*)?(?:barn\s*(?:va\s*)?silo|silo\s*(?:va\s*)?barn)\b/);
+    if(both){
+      var qBoth=parseInt(both[1],10);
+      entries.push({name:'Nâng Barn',detail:'1 Tag',full:'Nâng Barn — 1 Tag',qty:qBoth,price:null,disc:0});
+      entries.push({name:'Nâng Silo',detail:'1 Tag',full:'Nâng Silo — 1 Tag',qty:qBoth,price:null,disc:0});
+      restText=restText.replace(both[0],' ');
+    }
+    ['barn','silo'].forEach(function(kind){
+      var m=restText.match(new RegExp('(\\d+)\\s*(?:tag\\s*)?'+kind+'\\b'))||restText.match(new RegExp('\\b'+kind+'\\s*(\\d+)\\s*(?:tag)?\\b'));
+      if(m){
+        entries.push({name:kind==='barn'?'Nâng Barn':'Nâng Silo',detail:'1 Tag',
+          full:(kind==='barn'?'Nâng Barn':'Nâng Silo')+' — 1 Tag',qty:parseInt(m[1],10),price:null,disc:0});
+        restText=restText.replace(m[0],' ');
+      }
+    });
+  }
   var lines=[],unknown=[];
   entries.forEach(function(e){
     var nName=normName(e.name),nFull=normName(e.full),nDetail=normName(e.detail);
     var cands=items.filter(function(it){
       var base=normName(String(it[1]).split('—')[0]);
-      return base===nName||normName(it[1])===nFull||base===nFull;
+      return base===nName||normName(it[1])===nFull||base===nFull||base.indexOf(nName+' ')===0;
     });
     var chosen=null;
     if(cands.length===1)chosen=cands[0];
@@ -212,7 +231,7 @@ function parseOrderText(text,items){
       if(scored[0].score>0)chosen=scored[0].it;
     }
     if(!chosen){unknown.push(e.full);return;}
-    var pr=e.price!==null?e.price:chosen[2];
+    var pr=e.price;
     var found=null;
     lines.forEach(function(l){if(l.id===chosen[0]&&l.price===pr&&l.disc===e.disc)found=l;});
     if(found)found.buy+=e.qty;
@@ -329,7 +348,7 @@ function renderLines(){
   var generated=state.lines.length?('Hay Day Shop\n'+summary.join('\n')+'\nTổng: '+fmt(total)+'đ'):'';
   if(!state.summaryEdited){state.summaryText=generated;$('summary').value=generated;}
   else if(document.activeElement!==$('summary'))$('summary').value=state.summaryText||'';
-  $('deliver').disabled=busy||!state.lines.length;
+  $('deliver').disabled=busy||(!state.lines.length&&!String(state.summaryText||'').trim());
 }
 function loadSheet(){
   return fetch(SHEET_CSV_URL+'&t='+Date.now(),{cache:'no-store'})
@@ -378,6 +397,7 @@ function applyParsedOrder(silent){
     if(!silent)setStatus('Chưa đọc được món nào từ nội dung đã dán. Dán nguyên đơn hàng khách gửi rồi bấm lại nhé.','err');
     return false;
   }
+  parsed.lines.forEach(function(l){if(l.price===null||l.price===undefined)l.price=sheetPrice(l.id);});
   state.lines=parsed.lines;state.summaryEdited=false;state.orderId='';state.orderFingerprint='';
   save();render();
   var total=parsed.lines.reduce(function(a,l){return a+l.buy*l.price*(1-(l.disc||0)/100);},0);
@@ -459,7 +479,11 @@ function newOrderId(){
   return 'ord-'+Date.now()+'-'+Math.random().toString(16).slice(2,10);
 }
 $('deliver').onclick=function(){
-  if(busy||!state.lines.length)return;
+  if(busy)return;
+  if(state.summaryEdited&&$('summary').value.trim()){
+    if(!applyParsedOrder(false))return;
+  }
+  if(!state.lines.length)return;
   var c=connInfo();
   if(c.error){setStatus(c.error,'err');$('settings').open=true;return;}
   var agg=aggregateLines(state.lines);
