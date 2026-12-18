@@ -75,6 +75,7 @@ h2{font-size:16px;margin:0 0 10px}
 <div id="lines"><div class="hint">Chưa có món nào. Thêm món ở trên để lập phiếu gửi khách và trừ kho khi đã giao.</div></div>
 <div class="total" id="totalRow" style="display:none"><span>Tổng phiếu tính</span><span id="totalValue"></span></div>
 <div style="margin-top:10px"><label for="summary">Phiếu tính để gửi khách</label><textarea id="summary" placeholder="Thêm món vào phiếu, nội dung gửi khách sẽ hiện ở đây. Hoặc dán / tự nhập nội dung của bạn vào ô này."></textarea></div>
+<div class="row"><button type="button" id="parseOrder">📋 Đọc nội dung đã dán — lập phiếu tất cả</button></div>
 <div class="row"><button type="button" id="copy">Sao chép phiếu</button><button type="button" id="clear">Xóa phiếu</button></div>
 <button type="button" class="deliver" id="deliver" disabled>✅ Đã giao — trừ kho</button>
 <div class="status" id="status"></div>
@@ -161,6 +162,63 @@ function aggregateLines(lines){
     map[l.id].sets+=l.buy;
   });
   return order.map(function(id){return map[id];});
+}
+
+function normName(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+}
+/* Đọc đơn hàng khách gửi (mẫu web) hoặc phiếu tool: trả {lines, unknown} */
+function parseOrderText(text,items){
+  var rawLines=String(text||'').split(/\r?\n/);
+  var entries=[];
+  for(var i=0;i<rawLines.length;i++){
+    var line=rawLines[i].trim();
+    var m=line.match(/^\d+\s*[.)]\s*(.+)$/);
+    if(!m)continue;
+    var rest=m[1].trim(),qty=null,price=null,disc=0;
+    var inline=rest.match(/^(.*?)\s*:\s*(\d+)\s*(?:set|gói|goi)\s*[×x]\s*([\d.,]+)\s*đ(?:\s*\(giảm\s*([\d.,]+)%\))?/i);
+    if(inline){rest=inline[1].trim();qty=parseInt(inline[2],10);price=parseSheetNumber(inline[3]);disc=inline[4]?Number(String(inline[4]).replace(',','.')):0;}
+    else{
+      for(var j=i+1;j<Math.min(i+3,rawLines.length);j++){
+        var q=rawLines[j].trim().match(/^(\d+)\s*(?:set|gói|goi)\s*[×x]\s*([\d.,]+)\s*đ/i);
+        if(q){qty=parseInt(q[1],10);price=parseSheetNumber(q[2]);break;}
+        if(/^\d+\s*[.)]/.test(rawLines[j].trim()))break;
+      }
+    }
+    if(!qty||qty<=0)continue;
+    var detail='';
+    var pm=rest.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+    var name=rest;
+    if(pm){name=pm[1].trim();detail=pm[2].trim();}
+    entries.push({name:name,detail:detail,full:rest,qty:qty,price:price,disc:disc||0});
+  }
+  var lines=[],unknown=[];
+  entries.forEach(function(e){
+    var nName=normName(e.name),nFull=normName(e.full),nDetail=normName(e.detail);
+    var cands=items.filter(function(it){
+      var base=normName(String(it[1]).split('—')[0]);
+      return base===nName||normName(it[1])===nFull||base===nFull;
+    });
+    var chosen=null;
+    if(cands.length===1)chosen=cands[0];
+    else if(cands.length>1){
+      var scored=cands.map(function(it){
+        var full=normName(it[1]),score=0;
+        nDetail.split(' ').forEach(function(w){if(w.length>1&&full.indexOf(w)>=0)score++;});
+        if(e.price!==null&&it[2]===e.price)score+=3;
+        return{it:it,score:score};
+      }).sort(function(a,b){return b.score-a.score;});
+      if(scored[0].score>0)chosen=scored[0].it;
+    }
+    if(!chosen){unknown.push(e.full);return;}
+    var pr=e.price!==null?e.price:chosen[2];
+    var found=null;
+    lines.forEach(function(l){if(l.id===chosen[0]&&l.price===pr&&l.disc===e.disc)found=l;});
+    if(found)found.buy+=e.qty;
+    else lines.push({id:chosen[0],name:chosen[1],pack:chosen[3],price:pr,buy:e.qty,disc:e.disc});
+  });
+  return{lines:lines,unknown:unknown};
 }
 
 /* ===== Giao diện ===== */
@@ -314,6 +372,22 @@ $('clear').onclick=function(){
   state.lines=[];state.summaryText='';state.summaryEdited=false;state.orderId='';state.orderFingerprint='';setStatus('');save();render();
 };
 $('summary').addEventListener('input',function(e){state.summaryText=e.target.value;state.summaryEdited=true;save();});
+function applyParsedOrder(silent){
+  var parsed=parseOrderText($('summary').value,FALLBACK_ITEMS);
+  if(!parsed.lines.length){
+    if(!silent)setStatus('Chưa đọc được món nào từ nội dung đã dán. Dán nguyên đơn hàng khách gửi rồi bấm lại nhé.','err');
+    return false;
+  }
+  state.lines=parsed.lines;state.summaryEdited=false;state.orderId='';state.orderFingerprint='';
+  save();render();
+  var total=parsed.lines.reduce(function(a,l){return a+l.buy*l.price*(1-(l.disc||0)/100);},0);
+  var msg='Đã lập phiếu '+parsed.lines.length+' món, tổng '+fmt(total)+'đ. Kiểm tra lại rồi giao hàng, xong bấm Đã giao — trừ kho.';
+  if(parsed.unknown.length)msg+=' Chưa nhận diện được: '+parsed.unknown.join(', ')+'.';
+  setStatus(msg,parsed.unknown.length?'err':'ok');
+  return true;
+}
+$('parseOrder').onclick=function(){applyParsedOrder(false);};
+$('summary').addEventListener('paste',function(){setTimeout(function(){applyParsedOrder(true);},50);});
 $('copy').onclick=function(){
   var t=$('summary');if(!t.value)return;
   t.focus();t.select();
