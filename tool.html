@@ -48,7 +48,7 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.22 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
 <div class="card">
 <label for="item">Món hàng</label>
@@ -237,6 +237,37 @@ function parseOrderText(text,items){
     if(found)found.buy+=e.qty;
     else lines.push({id:chosen[0],name:chosen[1],pack:chosen[3],price:pr,buy:e.qty,disc:e.disc});
   });
+  /* Dự phòng: quét toàn văn theo tên món + số gói phía sau (khi dòng bị dính/đổi định dạng) */
+  if(!lines.length){
+    var flat=' '+normName(text)+' ';
+    var hits=[];
+    items.forEach(function(it){
+      var base=normName(String(it[1]).split('—')[0]);
+      var idx=flat.indexOf(base);
+      while(idx>=0){
+        var tail=flat.slice(idx+base.length,idx+base.length+90);
+        var qm=tail.match(/(\d+)\s*(?:goi|set)\s*(?:x\s*)?([\d][\d.,]*)/)||tail.match(/(\d+)\s*(?:goi|set)\b/);
+        if(qm){
+          var score=0;
+          var detailPart=normName(String(it[1]).split('—')[1]||'');
+          detailPart.split(' ').forEach(function(w){if(w.length>1&&tail.indexOf(w)>=0)score++;});
+          hits.push({idx:idx,it:it,qty:parseInt(qm[1],10),price:qm[2]?parseSheetNumber(qm[2]):null,score:score});
+        }
+        idx=flat.indexOf(base,idx+base.length);
+      }
+    });
+    hits.sort(function(a,b){return a.idx-b.idx||b.score-a.score;});
+    var usedIdx={};
+    hits.forEach(function(h){
+      if(usedIdx[h.idx])return;
+      usedIdx[h.idx]=true;
+      var found=null;
+      lines.forEach(function(l){if(l.id===h.it[0]&&l.price===h.price)found=l;});
+      if(found)found.buy+=h.qty;
+      else lines.push({id:h.it[0],name:h.it[1],pack:h.it[3],price:h.price,buy:h.qty,disc:0});
+    });
+    if(lines.length)unknown=[];
+  }
   return{lines:lines,unknown:unknown};
 }
 
