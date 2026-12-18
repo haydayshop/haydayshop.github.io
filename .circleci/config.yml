@@ -1,0 +1,27 @@
+version: 2.1
+jobs:
+  build:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run:
+          name: Kiem tra kho hang va ma nguon web
+          command: |
+            python3 scripts/validate_inventory.py
+            test -s index.html
+            grep -q "inventory.json" index.html
+      - run:
+          name: Dong goi ban web
+          command: |
+            mkdir -p dist
+            cp index.html inventory.json README.md dist/
+            cp -r assets dist/ 2>/dev/null || true
+            tar -czf haydayshop-web.tar.gz -C dist .
+      - store_artifacts:
+          path: haydayshop-web.tar.gz
+          destination: haydayshop-web.tar.gz
+workflows:
+  build-web:
+    jobs:
+      - build

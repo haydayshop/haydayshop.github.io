@@ -137,8 +137,20 @@ html[data-theme="light"] .settings-preview strong{color:var(--accent-strong)}
 .bulk-offer strong{font-weight:900}.bulk-offer .bulk-contact{flex-shrink:0;white-space:nowrap;text-decoration:none;font-size:calc(13px * var(--ui-scale,1))}
 html[data-theme="dark"] .bulk-offer{background:var(--accent-dark-tint,#293b30);color:var(--ink)}html[data-theme="dark"] .bulk-offer h2{color:var(--accent-dark-text,#b9dfa6)}
 @media(max-width:720px){.bulk-offer{align-items:stretch;flex-direction:column;gap:10px;padding:13px;margin-bottom:15px}.bulk-offer .bulk-contact{align-self:flex-start;white-space:normal}.bulk-offer p{font-size:calc(13px * var(--ui-scale,1))}}
+
+/* V4.14 — Kho hàng */
+.stock{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:4px 10px;border-radius:999px;border:1.5px solid #2e9e5b;background:#e7f7ec;color:#14713c;font-size:calc(12.5px * var(--ui-scale,1));font-weight:850;line-height:1.35;white-space:nowrap}
+.stock:before{content:"";width:7px;height:7px;border-radius:50%;background:#22b45e;flex:0 0 7px}
+.stock.low{border-color:#d99a16;background:#fff6dd;color:#8a5d00}.stock.low:before{background:#e8a812}
+.stock.out{border-color:#c9c9c9;background:#f1f1f1;color:#777}.stock.out:before{background:#aaa}
+.stock.unknown{border-color:var(--line);background:transparent;color:var(--muted);font-weight:650}.stock.unknown:before{background:#bbb}
+.add:disabled{background:#e3e3e3;border-color:#ccc;color:#888;box-shadow:none;cursor:not-allowed}
+html[data-theme="dark"] .stock{border-color:#2f9e5f;background:#123524;color:#4be38a}
+html[data-theme="dark"] .stock.low{border-color:#a97c14;background:#3a2f10;color:#ffd36b}
+html[data-theme="dark"] .stock.out{border-color:#444;background:#2a2b2e;color:#9a9da3}
+html[data-theme="dark"] .add:disabled{background:#33353a;border-color:#45474d;color:#8b8e94}
 </style>
-<meta name="shop-version" content="4.11">
+<meta name="shop-version" content="4.14">
 </head>
 <body>
 <header class="top"><div class="wrap nav"><a class="brand" href="#top" aria-label="Barn Silo Food Hay Day Shop, trang chủ"><span class="brand-icon" aria-hidden="true">🌾</span><span>Barn Silo Food <em>Hay Day Shop</em></span></a><nav class="navlinks" aria-label="Điều hướng"><a href="#catalog" data-nav="all">Bảng giá</a><a href="#catalog" data-nav="service">Dịch vụ farm</a><a href="#catalog" data-nav="goods">Vật phẩm</a></nav><div class="navtools"><button class="settings-trigger" type="button" id="settingsOpen" aria-label="Cài đặt giao diện" title="Cài đặt giao diện"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-1.82 1.82-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51v.18h-2.58v-.18a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06-1.82-1.82.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1h-.18v-2.58h.18a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06 1.82-1.82.06.06a1.65 1.65 0 0 0 1.82.33 1.65 1.65 0 0 0 1-1.51V5h2.58v.18a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06 1.82 1.82-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1h.18v2.58h-.18a1.65 1.65 0 0 0-1.51 1Z" transform="translate(-1 -0.5)"/></svg></button><button class="cartjump" data-cart-jump>🛒 Giỏ hàng <span class="count" id="headerCount">0</span></button></div></div></header>
@@ -148,7 +160,7 @@ html[data-theme="dark"] .bulk-offer{background:var(--accent-dark-tint,#293b30);c
 <aside class="bulk-offer" aria-labelledby="bulkOfferTitle"><div class="bulk-offer-copy"><h2 id="bulkOfferTitle">🎁 Ưu đãi mua số lượng lớn</h2><p>Barn Silo Số Lượng <strong>Trên 15tag</strong> Vui Lòng Ib Shop Để Được Hạ Giá</p><p>Food Nguyên Liệu Mua Số Lượng <strong>Trên 500 1 Loại</strong> Vui Lòng Ib Shop Để Được Hạ Giá</p></div><a class="primary zalo bulk-contact" href="https://zalo.me/0936892387" target="_blank" rel="noopener noreferrer">💬 Ib Shop qua Zalo</a></aside>
 <div class="layout"><section id="catalog"><div class="heading"><div><h2>Danh sách & bảng giá</h2><p>Chọn dịch vụ hoặc vật phẩm bạn cần mua.</p></div><span class="result" id="resultCount"></span></div><label class="search"><span aria-hidden="true">🔎</span><input id="search" type="search" placeholder="Tìm nhà kho, kem, bánh mì..." aria-label="Tìm sản phẩm"></label><div class="tabs" id="tabs" aria-label="Danh mục sản phẩm"></div><div id="productList"></div></section>
 <aside class="cart" id="cart"><div class="cart-title"><h2>🛒 Giỏ hàng</h2><button class="clear" id="clearCart" type="button">Xóa tất cả</button></div><div id="cartItems" class="cart-items"></div><div class="total"><span>Tổng thanh toán</span><strong id="totalPrice">0₫</strong></div><form id="orderForm" novalidate><div class="form-title">Thông tin khách hàng</div><label class="field">Tên khách hàng (không bắt buộc)<input id="customer" maxlength="100" autocomplete="name" placeholder="Nhập tên nếu muốn"></label><label class="field">ID / IB farm (không bắt buộc)<input id="farm" maxlength="160" autocomplete="off" placeholder="Nhập ID hoặc tên farm nếu muốn"></label><label class="field">Ghi chú (không bắt buộc)<textarea id="note" rows="2" maxlength="500" placeholder="Yêu cầu thêm, thời gian giao hàng..."></textarea></label><div class="preview-title"><span>Nội dung đơn hàng tự động</span><span aria-hidden="true">📝</span></div><textarea class="preview" id="orderPreview" aria-label="Nội dung đơn hàng" readonly rows="7" placeholder="Đơn hàng sẽ xuất hiện tại đây."></textarea><div class="actions"><button type="button" id="copyOrder" class="secondary">📋 Sao chép đơn hàng</button><button type="submit" id="zaloOrder" class="primary zalo">💬 Đặt hàng qua Zalo</button></div><p class="help" id="zaloHelp"></p><div class="status" id="status" role="status" aria-live="polite"></div></form></aside></div></main>
-<footer class="footer"><div class="wrap"><strong>Barn Silo Food Hay Day Shop</strong> · Cửa hàng vật phẩm & dịch vụ nông trại.<br>Shop độc lập, không liên kết với Supercell. Đơn hàng được shop xác nhận qua Zalo.<br>Liên hệ: <a href="https://zalo.me/0936892387" target="_blank" rel="noopener noreferrer">Zalo 0936 892 387</a><br>Ảnh vật phẩm: <a href="https://hayday.fandom.com/wiki/Products" target="_blank" rel="noopener">Hay Day Wiki</a> và <a href="https://github.com/drarvindc/hayday-tracker" target="_blank" rel="noopener">Hay Day Tracker</a>, <a href="https://haydayencyclopedia.weebly.com/tools.html" target="_blank" rel="noopener">Hay Day Encyclopedia</a>, <a href="https://github.com/Tarobroccoli/hayday-planner" target="_blank" rel="noopener">Hay Day Planner</a>, <a href="https://github.com/castroavila/hayday" target="_blank" rel="noopener">Hay Day items</a>.<br>Ảnh banner: <a href="https://supercell.com/en/games/hayday/" target="_blank" rel="noopener">Supercell</a>. <br>Phiên bản 4.13 · Nông trại xanh · Liên hệ Zalo</div></footer>
+<footer class="footer"><div class="wrap"><strong>Barn Silo Food Hay Day Shop</strong> · Cửa hàng vật phẩm & dịch vụ nông trại.<br>Shop độc lập, không liên kết với Supercell. Đơn hàng được shop xác nhận qua Zalo.<br>Liên hệ: <a href="https://zalo.me/0936892387" target="_blank" rel="noopener noreferrer">Zalo 0936 892 387</a><br>Ảnh vật phẩm: <a href="https://hayday.fandom.com/wiki/Products" target="_blank" rel="noopener">Hay Day Wiki</a> và <a href="https://github.com/drarvindc/hayday-tracker" target="_blank" rel="noopener">Hay Day Tracker</a>, <a href="https://haydayencyclopedia.weebly.com/tools.html" target="_blank" rel="noopener">Hay Day Encyclopedia</a>, <a href="https://github.com/Tarobroccoli/hayday-planner" target="_blank" rel="noopener">Hay Day Planner</a>, <a href="https://github.com/castroavila/hayday" target="_blank" rel="noopener">Hay Day items</a>.<br>Ảnh banner: <a href="https://supercell.com/en/games/hayday/" target="_blank" rel="noopener">Supercell</a>. <br>Phiên bản 4.14 · Nông trại xanh · Kho hàng · Liên hệ Zalo</div></footer>
 <div class="mobilecart" id="mobileCart" hidden><div><small id="mobileCount">0 mục</small><strong id="mobileTotal">0₫</strong></div><button class="primary" data-cart-jump>🛒 Xem giỏ hàng</button></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle"><div class="settings-head"><h2 id="settingsTitle">⚙ Cài đặt giao diện</h2><button type="button" class="settings-close" id="settingsClose" aria-label="Đóng cài đặt">×</button></div><p class="settings-desc">Tùy chỉnh cách hiển thị cửa hàng trên thiết bị của bạn. Thay đổi được lưu tự động.</p><label class="settings-field">Chủ đề<select id="prefTheme"><option value="light">☀ Giao diện sáng</option><option value="dark">☾ Giao diện tối</option><option value="auto">Theo hệ thống</option></select></label><fieldset class="accent-field"><legend>Màu giao diện</legend><p class="accent-hint">Chọn màu chủ đạo cho nút, danh mục và các điểm nhấn. Chế độ tối vẫn giữ nền đen xám.</p><div class="accent-grid" id="accentGrid"><button type="button" class="accent-swatch" data-accent="farm" aria-pressed="false" title="Xanh nông trại"><span class="accent-dot" style="--swatch:#589b38"></span><span>Xanh nông trại</span></button><button type="button" class="accent-swatch" data-accent="ocean" aria-pressed="false" title="Xanh biển"><span class="accent-dot" style="--swatch:#347fca"></span><span>Xanh biển</span></button><button type="button" class="accent-swatch" data-accent="mint" aria-pressed="false" title="Xanh ngọc"><span class="accent-dot" style="--swatch:#19998b"></span><span>Xanh ngọc</span></button><button type="button" class="accent-swatch" data-accent="lavender" aria-pressed="false" title="Tím lavender"><span class="accent-dot" style="--swatch:#9363ca"></span><span>Tím lavender</span></button><button type="button" class="accent-swatch" data-accent="rose" aria-pressed="false" title="Hồng đào"><span class="accent-dot" style="--swatch:#d56b91"></span><span>Hồng đào</span></button><button type="button" class="accent-swatch" data-accent="sunset" aria-pressed="false" title="Cam hoàng hôn"><span class="accent-dot" style="--swatch:#df8438"></span><span>Cam hoàng hôn</span></button><button type="button" class="accent-swatch" data-accent="red" aria-pressed="false" title="Đỏ dâu"><span class="accent-dot" style="--swatch:#c94e55"></span><span>Đỏ dâu</span></button><button type="button" class="accent-swatch" data-accent="gray" aria-pressed="false" title="Xám trung tính"><span class="accent-dot" style="--swatch:#727986"></span><span>Xám trung tính</span></button></div><label class="accent-custom"><span><strong>Màu tùy chọn</strong><small>Chọn bất kỳ màu nào</small></span><input type="color" id="customAccent" value="#589b38" aria-label="Chọn màu giao diện tùy ý"><output id="accentHex">#589B38</output></label></fieldset><label class="settings-field">Kiểu chữ<select id="prefFont"><option value="default">Mặc định</option><option value="rounded">Mềm mại</option><option value="simple">Arial dễ đọc</option><option value="serif">Cổ điển</option><option value="mono">Đơn cách</option></select></label><label class="settings-field">Cỡ chữ<select id="prefSize"><option value="small">Nhỏ</option><option value="normal">Vừa</option><option value="large">Lớn</option><option value="xlarge">Rất lớn</option></select></label><label class="settings-field">Bố cục sản phẩm<select id="prefLayout"><option value="grid">Lưới sản phẩm</option><option value="list">Danh sách</option></select></label><div class="settings-preview"><strong>🌾 Barn Silo Food Hay Day Shop</strong><small>Nâng Barn · 1.000₫ / gói</small></div><div class="settings-actions"><button type="button" class="secondary" id="settingsReset">Mặc định</button><button type="button" class="primary" id="settingsDone">Xong</button></div></dialog>
 <script>
@@ -229,6 +241,62 @@ const items = [
  ['p54','dairy','Sữa dê',1200,'100 phần','🥛']
 ].map(([id,category,name,price,detail,icon])=>({id,category,name,price,detail,icon}));
 const byId = new Map(items.map(item=>[item.id,item]));
+// KHO HÀNG: số lượng nằm ở file inventory.json cùng thư mục với index.html.
+// stock[id] là số set còn lại (số nguyên >= 0), hoặc null = chưa cập nhật / không giới hạn.
+// Dịch vụ (category 'service') không áp dụng kho.
+let inventory = null;
+const stockOf = p => {
+  if (!p || p.category === 'service' || !inventory || !inventory.stock) return null;
+  const v = inventory.stock[p.id];
+  return Number.isInteger(v) && v >= 0 ? v : null;
+};
+const stockLabel = p => {
+  const s = stockOf(p);
+  if (p.category === 'service') return '';
+  if (s === null) return '<span class="stock unknown">Kho: liên hệ shop</span>';
+  if (s === 0) return '<span class="stock out">Hết hàng</span>';
+  const cls = s <= 20 ? 'stock low' : 'stock';
+  return `<span class="${cls}">Còn ${new Intl.NumberFormat('vi-VN').format(s)} set</span>`;
+};
+// NGUON KHO TU DONG: de 'inventory.json' thi doc file kho trong repo.
+// Dan link Google Sheet dang CSV (File > Chia se > Xuat ban len web > CSV)
+// hoac link API tra JSON {stock:{p01:100,...}} vao day thi web tu lay so kho tu do,
+// tu lam moi moi 60 giay, khong can push lai code khi so kho thay doi.
+const INVENTORY_URL = 'https://docs.google.com/spreadsheets/d/1AMbGVLCEZgxmNohfXGWMaonLFK-AO4_7CLIB2qJY52M/gviz/tq?tqx=out:csv&sheet=Kho';
+function parseInventoryCsv(text){
+  const stock = {};
+  for (const line of String(text).split(/\r?\n/)) {
+    const cells = line.split(/[,;\t]/).map(c=>c.trim().replace(/^"|"$/g,''));
+    // Dinh dang Sheet kho: cot 1 = ma mon (p01, p11...), cot 2 = so set con lai
+    const id = cells[0];
+    if (!byId.has(id)) continue;
+    const raw = (cells[1]||'').replace(/[.,\s]/g,'');
+    if (/^\d+$/.test(raw)) stock[id] = parseInt(raw,10);
+  }
+  return Object.keys(stock).length ? {stock} : null;
+}
+async function loadInventory(){
+  try {
+    const sep = INVENTORY_URL.includes('?') ? '&' : '?';
+    let r = await fetch(INVENTORY_URL + sep + 't=' + Date.now(), {cache:'no-store'});
+    if (!r.ok && INVENTORY_URL !== 'inventory.json') r = await fetch('inventory.json?t=' + Date.now(), {cache:'no-store'});
+    if (!r.ok) return;
+    const text = await r.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch(e) { data = parseInventoryCsv(text); }
+    if (data && !data.stock && typeof data === 'object') data = {stock:data};
+    if (!data || typeof data !== 'object' || !data.stock || typeof data.stock !== 'object') return;
+    inventory = data;
+    // Kẹp giỏ hàng đã lưu theo tồn kho mới nhất
+    let changed = false;
+    for (const [id,q] of Object.entries(cart)) {
+      const s = stockOf(byId.get(id));
+      if (s !== null && q > s) { if (s > 0) cart[id] = s; else delete cart[id]; changed = true; }
+    }
+    if (changed) saveCart();
+    renderProducts(); renderCart();
+  } catch(e) { /* Không tải được kho thì web vẫn bán bình thường */ }
+}
 const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat('vi-VN').format(n)+'₫';
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
@@ -241,12 +309,12 @@ function sum(){return rows().reduce((n,{item,q})=>n+item.price*q,0);}
 function count(){return rows().reduce((n,{q})=>n+q,0);}
 function renderTabs(){ $('tabs').innerHTML=categories.map(([id,label,icon])=>`<button type="button" class="tab ${id===active?'active':''}" data-category="${id}" aria-pressed="${id===active}">${icon} ${label}</button>`).join('');}
 function renderProducts(){ const query=norm($('search').value.trim());const filtered=items.filter(p=>(active==='all'||(active==='goods'&&p.category!=='service')||p.category===active)&&norm(p.name+' '+p.detail+' '+categories.find(c=>c[0]===p.category)[1]).includes(query));$('resultCount').textContent=`${filtered.length} mục`;
- const card=p=>`<article class="product" data-category="${p.category}"><div class="p-top"><div class="p-icon" aria-hidden="true">${itemImages[p.id]?`<img src="${itemImages[p.id]}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.nextElementSibling.hidden=false;this.remove()"><span hidden>${p.icon}</span>`:p.icon}</div><div><h3 class="p-name">${escapeHtml(p.name)}</h3><p class="p-detail">${escapeHtml(p.detail)}</p></div></div><div class="p-bottom"><strong class="price">${money(p.price)}</strong><button class="add" type="button" data-add="${p.id}" aria-label="Thêm ${escapeHtml(p.name+' '+p.detail)} vào giỏ">+ Thêm</button></div></article>`;
+ const card=p=>{const s=stockOf(p);const inCart=cart[p.id]||0;const soldOut=s!==null&&s<=0;const maxed=s!==null&&s>0&&inCart>=s;return `<article class="product" data-category="${p.category}"><div class="p-top"><div class="p-icon" aria-hidden="true">${itemImages[p.id]?`<img src="${itemImages[p.id]}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.nextElementSibling.hidden=false;this.remove()"><span hidden>${p.icon}</span>`:p.icon}</div><div><h3 class="p-name">${escapeHtml(p.name)}</h3><p class="p-detail">${escapeHtml(p.detail)}</p>${stockLabel(p)}</div></div><div class="p-bottom"><strong class="price">${money(p.price)}</strong><button class="add" type="button" data-add="${p.id}" ${soldOut||maxed?'disabled':''} aria-label="Thêm ${escapeHtml(p.name+' '+p.detail)} vào giỏ">${soldOut?'Hết hàng':maxed?'Đã chọn tối đa':'+ Thêm'}</button></div></article>`;};
  $('productList').innerHTML=filtered.length?categories.slice(1).map(([id,label,icon])=>{const group=filtered.filter(p=>p.category===id);return group.length?`<section><h3 class="section-title"><span aria-hidden="true">${icon}</span>${label}</h3><div class="products">${group.map(card).join('')}</div></section>`:''}).join(''):'<div class="no-results">Không tìm thấy sản phẩm. Thử từ khóa khác nhé!</div>'; }
-function renderCart(){ const list=rows();$('cartItems').innerHTML=list.length?list.map(({item:p,q})=>`<div class="cart-row"><div><div class="cart-name">${escapeHtml(p.name)}</div><div class="cart-unit">${escapeHtml(p.detail)} · ${money(p.price)}/gói</div></div><div class="row-price">${money(p.price*q)}</div><button class="remove" type="button" data-remove="${p.id}" aria-label="Xóa ${escapeHtml(p.name+' '+p.detail)}">Xóa</button><div class="stepper"><button type="button" data-step="-1" data-id="${p.id}" aria-label="Giảm ${escapeHtml(p.name+' '+p.detail)}">−</button><output aria-label="Số gói">${q}</output><button type="button" data-step="1" data-id="${p.id}" aria-label="Tăng ${escapeHtml(p.name+' '+p.detail)}" ${q>=999?'disabled':''}>+</button></div></div>`).join(''):'<div class="empty"><div aria-hidden="true">🧺</div>Giỏ hàng đang trống.<br>Chọn món yêu thích để bắt đầu!</div>';
+function renderCart(){ const list=rows();$('cartItems').innerHTML=list.length?list.map(({item:p,q})=>`<div class="cart-row"><div><div class="cart-name">${escapeHtml(p.name)}</div><div class="cart-unit">${escapeHtml(p.detail)} · ${money(p.price)}/gói</div></div><div class="row-price">${money(p.price*q)}</div><button class="remove" type="button" data-remove="${p.id}" aria-label="Xóa ${escapeHtml(p.name+' '+p.detail)}">Xóa</button><div class="stepper"><button type="button" data-step="-1" data-id="${p.id}" aria-label="Giảm ${escapeHtml(p.name+' '+p.detail)}">−</button><output aria-label="Số gói">${q}</output><button type="button" data-step="1" data-id="${p.id}" aria-label="Tăng ${escapeHtml(p.name+' '+p.detail)}" ${q>=999||(stockOf(p)!==null&&q>=stockOf(p))?'disabled':''}>+</button></div></div>`).join(''):'<div class="empty"><div aria-hidden="true">🧺</div>Giỏ hàng đang trống.<br>Chọn món yêu thích để bắt đầu!</div>';
  const total=money(sum()),n=count();$('totalPrice').textContent=total;$('headerCount').textContent=n;$('mobileCount').textContent=`${n} gói · ${list.length} loại`;$('mobileTotal').textContent=total;$('mobileCart').hidden=!n;$('clearCart').disabled=!n;$('copyOrder').disabled=!n;$('zaloOrder').disabled=!n;updatePreview(); }
 function updatePreview(){ const list=rows();if(!list.length){$('orderPreview').value='';return;}const customer=$('customer').value.trim(),farm=$('farm').value.trim(),note=$('note').value.trim();const lines=['🌾 ĐƠN HÀNG BARN SILO FOOD HAY DAY SHOP',...(customer?['Tên khách: '+customer]:[]),...(farm?['ID / IB farm: '+farm]:[]),'','SẢN PHẨM / DỊCH VỤ:'];list.forEach(({item:p,q},i)=>lines.push(`${i+1}. ${p.name} (${p.detail})\n   ${q} gói × ${money(p.price)} = ${money(q*p.price)}`));lines.push('','TỔNG TIỀN: '+money(sum()));if(note)lines.push('Ghi chú: '+note);lines.push('','Nhờ shop xác nhận đơn giúp mình.');$('orderPreview').value=lines.join('\n'); }
-function change(id,delta){if(!byId.has(id))return;const next=Math.max(0,Math.min(999,(cart[id]||0)+delta));if(next)cart[id]=next;else delete cart[id];saveCart();renderCart();setStatus('');}
+function change(id,delta){if(!byId.has(id))return false;const s=stockOf(byId.get(id));const cap=s===null?999:Math.min(999,s);const next=Math.max(0,Math.min(cap,(cart[id]||0)+delta));if(delta>0&&next===(cart[id]||0)){toast(s===0?'Món này đã hết hàng':'Kho chỉ còn '+new Intl.NumberFormat('vi-VN').format(s)+' set');return false;}if(next)cart[id]=next;else delete cart[id];saveCart();renderCart();renderProducts();setStatus('');return true;}
 function setStatus(message,ok=false){$('status').textContent=message;$('status').classList.toggle('ok',ok);}
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1700);}
 function validate(){if(!count()){setStatus('Bạn chưa chọn sản phẩm.');return false;}updatePreview();return true;}
@@ -256,9 +324,9 @@ function getZalo(){const raw=SHOP_ZALO.trim();if(/^\+?\d{8,15}$/.test(raw))retur
 const zaloLink=getZalo();$('zaloHelp').textContent=zaloLink?'Bấm đặt hàng để sao chép nội dung và mở Zalo của shop. Dán đơn vào khung chat rồi gửi.':'Chưa cài link Zalo của shop. Bạn có thể sao chép đơn hàng, mở Zalo và tự gửi cho shop.';
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(b){active=b.dataset.category;renderTabs();renderProducts();}});
 $('search').addEventListener('input',renderProducts);
-$('productList').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b){change(b.dataset.add,1);toast('Đã thêm '+byId.get(b.dataset.add).name+' vào giỏ');}});
+$('productList').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b&&!b.disabled){if(change(b.dataset.add,1))toast('Đã thêm '+byId.get(b.dataset.add).name+' vào giỏ');}});
 $('cartItems').addEventListener('click',e=>{const b=e.target.closest('[data-step],[data-remove]');if(!b)return;const id=b.dataset.id||b.dataset.remove;change(id,b.dataset.remove?-(cart[id]||0):Number(b.dataset.step));});
-$('clearCart').addEventListener('click',()=>{if(!count())return;if(!window.confirm('Xóa tất cả sản phẩm trong giỏ hàng?'))return;cart=Object.create(null);saveCart();renderCart();setStatus('');});
+$('clearCart').addEventListener('click',()=>{if(!count())return;if(!window.confirm('Xóa tất cả sản phẩm trong giỏ hàng?'))return;cart=Object.create(null);saveCart();renderCart();renderProducts();setStatus('');});
 for(const id of ['customer','farm','note'])$(id).addEventListener('input',()=>{updatePreview();setStatus('');});
 $('copyOrder').addEventListener('click',async()=>{if(!validate())return;const ok=await copyOrder();setStatus(ok?'Đã sao chép. Bạn có thể dán đơn hàng vào Zalo.':'Không thể tự sao chép. Hãy nhấn giữ nội dung đơn hàng và chọn Sao chép.',ok);if(ok)toast('Đã sao chép đơn hàng');});
 $('orderForm').addEventListener('submit',async e=>{e.preventDefault();if(!validate())return;
@@ -271,7 +339,7 @@ $('orderForm').addEventListener('submit',async e=>{e.preventDefault();if(!valida
 });
 document.querySelectorAll('[data-cart-jump]').forEach(b=>b.addEventListener('click',()=>$('cart').scrollIntoView({behavior:'smooth',block:'start'})));
 document.querySelectorAll('[data-nav]').forEach(a=>a.addEventListener('click',()=>{active=a.dataset.nav; $('search').value='';renderTabs();renderProducts();}));
-renderTabs();renderProducts();renderCart();
+renderTabs();renderProducts();renderCart();loadInventory();setInterval(loadInventory,60000);
 
 const prefDefaults={theme:"light",font:"default",size:"normal",layout:"grid"};
 const prefAllowed={theme:["light","dark","auto"],font:["default","rounded","simple","serif","mono"],size:["small","normal","large","xlarge"],layout:["grid","list"]};
