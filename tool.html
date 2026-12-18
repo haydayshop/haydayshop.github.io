@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</title>
+<style>
+:root{--bg:#f4f8ee;--card:#fffef8;--ink:#22331f;--muted:#60745d;--line:#d7e5c8;--green:#3b7d2a;--green-dark:#2c5f1f;--accent-bg:#fff3ce;--accent-line:#eed58d;--danger:#b3261e;--ok:#14713c}
+@media (prefers-color-scheme:dark){:root{--bg:#141a13;--card:#1d261c;--ink:#e8f2e2;--muted:#a9bda2;--line:#33452f;--green:#7cc465;--green-dark:#a5dd8f;--accent-bg:#3a341c;--accent-line:#6b5f2c;--danger:#ff9d94;--ok:#4be38a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 12px 40px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 4px}
+select,input,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+textarea{font-size:14px;min-height:88px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sheet{margin-top:10px;padding:10px;border:1px solid var(--accent-line);background:var(--accent-bg);border-radius:10px;font-size:13.5px;line-height:1.55}
+button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--green);border-color:var(--green);color:#fff;width:100%;margin-top:12px;padding:13px;font-size:15px}
+@media (prefers-color-scheme:dark){.primary{color:#10240c}}
+.deliver{background:var(--green-dark);border-color:var(--green-dark);color:#fff;width:100%;margin-top:10px;padding:14px;font-size:16px}
+@media (prefers-color-scheme:dark){.deliver{color:#10240c}}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mini{border:1px solid var(--line);border-radius:12px;padding:10px}
+.mini .k{font-size:11.5px;color:var(--muted);font-weight:700}
+.mini .v{font-size:18px;font-weight:800;margin-top:3px;line-height:1.3}
+.mini .d{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.warn{color:var(--danger);font-weight:700}
+.line{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+.line button{padding:5px 10px;font-size:12.5px}
+.total{display:flex;justify-content:space-between;font-weight:800;font-size:16px;padding:11px 0 2px}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{flex:1}
+.status{font-size:13.5px;line-height:1.55;margin-top:10px;white-space:pre-wrap}
+.status.ok{color:var(--ok);font-weight:650}
+.status.err{color:var(--danger);font-weight:650}
+details summary{font-weight:800;cursor:pointer;font-size:15px}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:8px}
+h2{font-size:16px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
+<div class="sub">Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+
+<div class="card">
+<label for="item">Món hàng</label>
+<select id="item"></select>
+<div class="sheet" id="sheetInfo">Đang lấy giá và tồn kho từ Google Sheet…</div>
+<div class="row"><button type="button" id="refresh">↻ Làm mới kho ngay</button><button type="button" id="useSheet">Dùng số món lẻ từ Sheet</button></div>
+<div class="grid">
+<div><label for="qty">Số món lẻ trong game</label><input id="qty" inputmode="numeric" placeholder="Ví dụ: 250"></div>
+<div><label for="price">Giá bán 1 set (đồng)</label><input id="price" inputmode="numeric"></div>
+<div><label for="buy">Số set khách mua</label><input id="buy" inputmode="numeric"></div>
+<div><label for="disc">Giảm giá (%)</label><input id="disc" inputmode="decimal"></div>
+</div>
+<div class="cards">
+<div class="mini"><div class="k">SET BÁN ĐƯỢC</div><div class="v" id="rSets">—</div><div class="d" id="rSetsD"></div></div>
+<div class="mini"><div class="k">GIÁ TRỊ TỒN KHO</div><div class="v" id="rValue">—</div><div class="d" id="rValueD"></div></div>
+<div class="mini"><div class="k">TIỀN ĐƠN NÀY</div><div class="v" id="rOrder">—</div><div class="d" id="rOrderD"></div></div>
+<div class="mini"><div class="k">TỒN SAU KHI BÁN</div><div class="v" id="rLeft">—</div><div class="d" id="rLeftD"></div></div>
+</div>
+<button type="button" class="primary" id="add">Thêm món này vào phiếu tính</button>
+</div>
+
+<div class="card">
+<h2>Phiếu tính</h2>
+<div id="lines"><div class="hint">Chưa có món nào. Thêm món ở trên để lập phiếu gửi khách và trừ kho khi đã giao.</div></div>
+<div class="total" id="totalRow" style="display:none"><span>Tổng phiếu tính</span><span id="totalValue"></span></div>
+<div style="margin-top:10px"><label for="summary">Phiếu tính để gửi khách</label><textarea id="summary" readonly placeholder="Thêm món vào phiếu, nội dung gửi khách sẽ hiện ở đây."></textarea></div>
+<div class="row"><button type="button" id="copy">Sao chép phiếu</button><button type="button" id="clear">Xóa phiếu</button></div>
+<button type="button" class="deliver" id="deliver" disabled>✅ Đã giao — trừ kho</button>
+<div class="status" id="status"></div>
+</div>
+
+<div class="card">
+<details id="settings">
+<summary>⚙ Cài đặt kết nối trừ kho (Apps Script)</summary>
+<div style="margin-top:12px">
+<label for="appsUrl">URL Google Apps Script Web App</label>
+<input id="appsUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+</div>
+<div style="margin-top:10px">
+<label for="adminPw">Mật khẩu quản trị</label>
+<input id="adminPw" type="password" placeholder="Mật khẩu đã đặt trong Apps Script" autocomplete="current-password">
+</div>
+<div class="row"><button type="button" id="ping">Kiểm tra kết nối</button></div>
+<div class="status" id="connStatus"></div>
+<div class="hint">URL được lưu trên máy này. Mật khẩu chỉ giữ trong phiên mở trang, đóng trang là mất, không lưu vào web hay repo. Chưa có URL thì xem file hướng dẫn triển khai Apps Script đi kèm.</div>
+</details>
+</div>
+</div>
+
+<script>
+'use strict';
+/* ===== Dữ liệu dự phòng (giá/gói) — Sheet sẽ ghi đè giá khi tải được ===== */
+var FALLBACK_ITEMS = [["m01", "Thẻ màu", 90000, 1000], ["p01", "Chén kem", 800, 100], ["p02", "Bánh mì", 800, 100], ["p03", "Bơ", 1000, 100], ["p04", "Phô mai đỏ", 1500, 100], ["p05", "Vẹm", 2000, 100], ["p06", "Cá", 1500, 100], ["p07", "Bánh quy", 1500, 100], ["p08", "Cà chua nướng", 1500, 100], ["p09", "Bánh ngô", 2000, 100], ["p10", "Đường trắng", 800, 100], ["p11", "Đường nâu", 500, 100], ["p12", "Kem vani", 2500, 100], ["p13", "Kem anh đào", 2500, 100], ["p14", "Kem socola", 2500, 100], ["p15", "Tôm", 3000, 100], ["p16", "Phô mai dê", 2500, 100], ["p17", "Mứt mâm xôi đỏ", 4000, 100], ["p18", "Mứt mâm xôi tím", 4000, 100], ["p19", "Mứt táo", 4000, 100], ["p20", "Mứt dâu", 4000, 100], ["p21", "Mật", 2500, 100], ["p22", "Sáp", 3500, 100], ["p23", "Nước tương", 3500, 100], ["p24", "Dầu ô liu", 3000, 100], ["p25", "Mayo", 4000, 100], ["p26", "Bó hoa kim cương", 2500, 50], ["p27", "Áo len xanh", 2500, 100], ["p28", "Nhẫn kim cương", 3500, 100], ["p29", "Nước ép táo", 1500, 100], ["p30", "Bỏng ngô đỏ", 1500, 100], ["p31", "Bánh táo mật ong", 3000, 100], ["p32", "Bánh phô mai dê", 3000, 100], ["p33", "Khoai tây bỏ lò", 3000, 100], ["p34", "Cưa", 1500, 100], ["p35", "Rìu", 1000, 100], ["p36", "Xẻng", 1500, 100], ["p37", "Pizza thường", 3000, 100], ["p38", "Cà phê espresso", 2000, 100], ["p39", "Cà phê mocha", 2500, 100], ["p40", "Cà phê latte", 2500, 100], ["p41", "Socola nóng", 3000, 100], ["p42", "Socola", 3000, 100], ["p43", "Nước ép anh đào", 1500, 100], ["p44", "Nước ép mâm xôi", 1500, 100], ["p45", "Lông vịt", 3500, 100], ["p46", "Sốt chanh", 4000, 100], ["p47", "Sốt cà chua", 3500, 100], ["p48", "Salsa", 3500, 100], ["p49", "Thức ăn bò", 0, 100], ["p50", "Chăn", 4000, 100], ["p51", "Siro", 1500, 100], ["p52", "Sữa bò", 800, 100], ["p53", "Trứng", 800, 100], ["p54", "Sữa dê", 1200, 100]];
+var SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1AMbGVLCEZgxmNohfXGWMaonLFK-AO4_7CLIB2qJY52M/gviz/tq?tqx=out:csv&sheet=Kho';
+
+/* ===== Hàm thuần (kiểm thử được bằng Node) ===== */
+function parseCsv(text){
+  var rows=[],row=[],cell='',inQ=false,i,c;
+  text=String(text==null?'':text);
+  for(i=0;i<text.length;i++){
+    c=text[i];
+    if(inQ){
+      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else inQ=false; }
+      else cell+=c;
+    }else if(c==='"'&&cell===''){ inQ=true; }
+    else if(c===','){ row.push(cell);cell=''; }
+    else if(c==='\n'||c==='\r'){
+      if(c==='\r'&&text[i+1]==='\n')i++;
+      row.push(cell);cell='';rows.push(row);row=[];
+    }else cell+=c;
+  }
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows.filter(function(r){return r.some(function(x){return String(x).trim()!=='';});});
+}
+function parseSheetNumber(raw){
+  if(raw==null)return null;
+  var s=String(raw).trim().replace(/[\s₫đ]/g,'');
+  if(s==='')return null;
+  if(/^\d{1,3}([.]\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  else if(/^\d+[.,]\d+$/.test(s))s=s.replace(',','.');
+  if(!/^\d+(\.\d+)?$/.test(s))return null;
+  var n=Number(s);
+  return isFinite(n)&&n>=0?n:null;
+}
+/* CSV Sheet: A mã, B số set, C tên, D gói, E giá, F ghi chú, G món lẻ */
+function parseSheetCsv(text,validIds){
+  var out={};
+  parseCsv(text).forEach(function(cells){
+    var id=String(cells[0]||'').trim();
+    if(!validIds[id])return;
+    out[id]={sets:parseSheetNumber(cells[1]),price:parseSheetNumber(cells[4]),qty:parseSheetNumber(cells[6])};
+  });
+  return out;
+}
+function calcLine(pack,qty,price,buy,disc){
+  disc=Math.min(100,Math.max(0,disc||0));
+  var sets=Math.floor(qty/pack),rem=qty-sets*pack;
+  var leftQty=qty-buy*pack;
+  var leftSets=leftQty>=0?Math.floor(leftQty/pack):0;
+  return{sets:sets,rem:rem,value:sets*price,order:buy*price*(1-disc/100),
+    need:buy*pack,leftQty:leftQty,leftSets:leftSets,
+    leftRem:leftQty>=0?leftQty-leftSets*pack:0,
+    shortSets:Math.max(0,buy-sets),enough:buy<=sets};
+}
+function aggregateLines(lines){
+  var map={},order=[];
+  lines.forEach(function(l){
+    if(!map[l.id]){map[l.id]={id:l.id,name:l.name,pack:l.pack,sets:0};order.push(l.id);}
+    map[l.id].sets+=l.buy;
+  });
+  return order.map(function(id){return map[id];});
+}
+
+/* ===== Giao diện ===== */
+if(typeof document!=='undefined'){
+var byId={};FALLBACK_ITEMS.forEach(function(x){byId[x[0]]={id:x[0],name:x[1],price:x[2],pack:x[3]};});
+var LS_KEY='hayday-tool-v1',SS_PW='hayday-tool-pw';
+var defaults={item:'p01',qty:'',qtyTouched:false,price:'',priceTouched:false,buy:'1',disc:'0',lines:[],appsUrl:'',orderId:'',orderFingerprint:''};
+var state=Object.assign({},defaults);
+try{Object.assign(state,JSON.parse(localStorage.getItem(LS_KEY)||'{}'));}catch(e){}
+if(!byId[state.item])state.item='p01';
+if(!Array.isArray(state.lines))state.lines=[];
+var sheet={},sheetOk=false,sheetAt=null,busy=false;
+var $=function(id){return document.getElementById(id);};
+var fmt=function(n){return new Intl.NumberFormat('vi-VN').format(Math.round(n));};
+function num(v){var s=String(v==null?'':v).replace(/[^\d.,]/g,'').replace(/\./g,'').replace(',','.');var n=parseFloat(s);return isNaN(n)?0:n;}
+function has(v){return String(v==null?'':v).trim()!=='';}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
+function cur(){return byId[state.item];}
+function sheetPrice(id){var s=sheet[id];return s&&s.price!==null&&s.price!==undefined?s.price:byId[id].price;}
+function price(){return has(state.price)?num(state.price):sheetPrice(state.item);}
+function setStatus(msg,kind){var el=$('status');el.textContent=msg||'';el.className='status'+(kind?' '+kind:'');}
+function setConn(msg,kind){var el=$('connStatus');el.textContent=msg||'';el.className='status'+(kind?' '+kind:'');}
+
+var sel=$('item');
+FALLBACK_ITEMS.forEach(function(x){
+  var o=document.createElement('option');o.value=x[0];
+  o.textContent=x[1]+' — '+fmt(x[2])+'đ / '+fmt(x[3])+' món';
+  sel.appendChild(o);
+});
+function refreshOptionLabels(){
+  Array.prototype.forEach.call(sel.options,function(o){
+    var it=byId[o.value];
+    o.textContent=it.name+' — '+fmt(sheetPrice(it.id))+'đ / '+fmt(it.pack)+' món';
+  });
+}
+function syncInputs(){
+  sel.value=state.item;
+  if(document.activeElement!==$('qty'))$('qty').value=state.qty;
+  if(document.activeElement!==$('price'))$('price').value=has(state.price)?state.price:String(sheetPrice(state.item));
+  if(document.activeElement!==$('buy'))$('buy').value=state.buy;
+  if(document.activeElement!==$('disc'))$('disc').value=state.disc;
+  if(document.activeElement!==$('appsUrl'))$('appsUrl').value=state.appsUrl||'';
+}
+function applySheetToInputs(){
+  var s=sheet[state.item];
+  if(!state.qtyTouched&&s&&s.qty!==null&&s.qty!==undefined)state.qty=String(s.qty);
+  if(!state.priceTouched)state.price='';
+}
+function renderSheet(){
+  var box=$('sheetInfo'),it=cur();
+  if(!sheetOk){
+    box.textContent='Chưa lấy được dữ liệu từ Google Sheet — đang dùng giá dự phòng, Hậu nhập tay số món lẻ vẫn tính bình thường.';
+    return;
+  }
+  var known=Object.keys(sheet).filter(function(k){return sheet[k].sets!==null&&sheet[k].sets!==undefined;});
+  var total=known.reduce(function(a,k){return a+sheet[k].sets*sheetPrice(k);},0);
+  var s=sheet[it.id];
+  var mine=s&&s.sets!==null&&s.sets!==undefined
+    ?('<b>'+it.name+'</b> trong Sheet: <b>'+fmt(s.sets)+' set</b>'+(s.qty!==null&&s.qty!==undefined?' ('+fmt(s.qty)+' món lẻ)':'')+' · giá '+fmt(sheetPrice(it.id))+'đ/set')
+    :('<b>'+it.name+'</b> chưa có số tồn trong Sheet · giá '+fmt(sheetPrice(it.id))+'đ/set');
+  var when=sheetAt?(' · cập nhật lúc '+sheetAt.toLocaleTimeString('vi-VN')):'';
+  box.innerHTML=mine+'<br>Toàn kho đã nhập: '+known.length+'/55 món · giá trị hàng bán được khoảng <b>'+fmt(total)+'đ</b>'+when+'.';
+}
+function render(){
+  var it=cur(),pr=price(),qty=num(state.qty),buy=num(state.buy),disc=num(state.disc);
+  var r=calcLine(it.pack,qty,pr,buy,disc);
+  if(has(state.qty)){
+    $('rSets').textContent=fmt(r.sets)+' set';
+    $('rSetsD').textContent='1 set = '+fmt(it.pack)+' món · dư '+fmt(r.rem)+' món lẻ';
+    $('rValue').textContent=fmt(r.value)+'đ';
+    $('rValueD').textContent=fmt(r.sets)+' set × '+fmt(pr)+'đ';
+    if(!r.enough){
+      $('rLeft').innerHTML='<span class="warn">Không đủ hàng</span>';
+      $('rLeftD').textContent='Thiếu '+fmt(r.shortSets)+' set ('+fmt(r.need-qty)+' món)';
+    }else{
+      $('rLeft').textContent=fmt(r.leftSets)+' set';
+      $('rLeftD').textContent='Còn '+fmt(Math.max(0,r.leftQty))+' món lẻ (dư '+fmt(r.leftRem)+' món chưa đủ set)';
+    }
+  }else{
+    $('rSets').textContent='—';$('rSetsD').textContent='Nhập số món lẻ để quy set (1 set = '+fmt(it.pack)+' món)';
+    $('rValue').textContent='—';$('rValueD').textContent='Chưa có số tồn';
+    $('rLeft').textContent='—';$('rLeftD').textContent='Cần giao '+fmt(r.need)+' món cho '+fmt(buy)+' set';
+  }
+  $('rOrder').textContent=fmt(r.order)+'đ';
+  $('rOrderD').textContent=fmt(buy)+' set × '+fmt(pr)+'đ'+(disc?' · giảm '+disc+'%':'')+' · giao '+fmt(r.need)+' món';
+  renderSheet();renderLines();
+}
+function renderLines(){
+  var wrap=$('lines');wrap.innerHTML='';
+  var total=0,summary=[];
+  if(!state.lines.length){
+    wrap.innerHTML='<div class="hint">Chưa có món nào. Thêm món ở trên để lập phiếu gửi khách và trừ kho khi đã giao.</div>';
+  }
+  state.lines.forEach(function(l,i){
+    var amt=l.buy*l.price*(1-(l.disc||0)/100);total+=amt;
+    summary.push((i+1)+'. '+l.name+': '+fmt(l.buy)+' set × '+fmt(l.price)+'đ'+(l.disc?' (giảm '+l.disc+'%)':'')+' = '+fmt(amt)+'đ');
+    var d=document.createElement('div');d.className='line';
+    var left=document.createElement('span');
+    left.textContent=l.name+' · '+fmt(l.buy)+' set ('+fmt(l.buy*l.pack)+' món)'+(l.disc?' · giảm '+l.disc+'%':'');
+    var right=document.createElement('span');right.style.whiteSpace='nowrap';
+    var b=document.createElement('button');b.type='button';b.textContent='Xóa';
+    b.onclick=function(){state.lines.splice(i,1);save();render();};
+    right.textContent=fmt(amt)+'đ ';right.appendChild(b);
+    d.appendChild(left);d.appendChild(right);wrap.appendChild(d);
+  });
+  $('totalRow').style.display=state.lines.length?'flex':'none';
+  $('totalValue').textContent=fmt(total)+'đ';
+  $('summary').value=state.lines.length?('Hay Day Shop\n'+summary.join('\n')+'\nTổng: '+fmt(total)+'đ'):'';
+  $('deliver').disabled=busy||!state.lines.length;
+}
+function loadSheet(){
+  return fetch(SHEET_CSV_URL+'&t='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+    .then(function(text){
+      var parsed=parseSheetCsv(text,byId);
+      if(!Object.keys(parsed).length)throw new Error('Sheet trống');
+      sheet=parsed;sheetOk=true;sheetAt=new Date();
+      refreshOptionLabels();applySheetToInputs();save();syncInputs();render();
+    })
+    .catch(function(){sheetOk=false;render();});
+}
+
+sel.onchange=function(){
+  state.item=sel.value;state.qtyTouched=false;state.priceTouched=false;state.price='';
+  applySheetToInputs();save();syncInputs();render();
+};
+$('qty').addEventListener('input',function(e){state.qty=e.target.value;state.qtyTouched=true;save();render();});
+$('price').addEventListener('input',function(e){state.price=e.target.value;state.priceTouched=true;save();render();});
+$('buy').addEventListener('input',function(e){state.buy=e.target.value;save();render();});
+$('disc').addEventListener('input',function(e){state.disc=e.target.value;save();render();});
+$('refresh').onclick=function(){loadSheet();};
+$('useSheet').onclick=function(){
+  var s=sheet[state.item];
+  if(s&&s.qty!==null&&s.qty!==undefined){state.qty=String(s.qty);state.qtyTouched=false;save();syncInputs();render();}
+  else setStatus('Món này chưa có số món lẻ trong Sheet.','err');
+};
+$('add').onclick=function(){
+  var it=cur(),buy=num(state.buy);
+  if(buy<=0||!Number.isInteger(buy)){setStatus('Số set khách mua phải là số nguyên lớn hơn 0.','err');return;}
+  var pr=price(),disc=Math.min(100,Math.max(0,num(state.disc)));
+  var found=null;
+  state.lines.forEach(function(l){if(l.id===it.id&&l.price===pr&&l.disc===disc)found=l;});
+  if(found)found.buy+=buy;
+  else state.lines.push({id:it.id,name:it.name,pack:it.pack,price:pr,buy:buy,disc:disc});
+  setStatus('');save();render();
+};
+$('clear').onclick=function(){
+  if(state.lines.length&&!window.confirm('Xóa toàn bộ phiếu tính?'))return;
+  state.lines=[];state.orderId='';state.orderFingerprint='';setStatus('');save();render();
+};
+$('copy').onclick=function(){
+  var t=$('summary');if(!t.value)return;
+  t.focus();t.select();
+  var done=function(){$('copy').textContent='Đã sao chép';setTimeout(function(){$('copy').textContent='Sao chép phiếu';},1500);};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t.value).then(done,function(){try{document.execCommand('copy');}catch(e){}done();});
+  else{try{document.execCommand('copy');}catch(e){}done();}
+};
+
+/* ===== Kết nối Apps Script ===== */
+$('appsUrl').addEventListener('input',function(e){state.appsUrl=e.target.value.trim();save();});
+try{$('adminPw').value=sessionStorage.getItem(SS_PW)||'';}catch(e){}
+$('adminPw').addEventListener('input',function(e){try{sessionStorage.setItem(SS_PW,e.target.value);}catch(err){}});
+function connInfo(){
+  var url=($('appsUrl').value||'').trim(),pw=$('adminPw').value||'';
+  if(!url)return{error:'Chưa dán URL Apps Script. Mở mục “Cài đặt kết nối trừ kho” ở dưới và dán URL vào.'};
+  if(!/^https:\/\/script\.google\.com\//.test(url))return{error:'URL chưa đúng dạng https://script.google.com/macros/s/…/exec — kiểm tra lại URL đã copy khi Deploy.'};
+  if(!pw)return{error:'Chưa nhập mật khẩu quản trị trong mục Cài đặt kết nối.'};
+  return{url:url,password:pw};
+}
+function postApps(url,payload){
+  return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+    .then(function(r){return r.text();})
+    .then(function(text){
+      try{return JSON.parse(text);}
+      catch(e){throw new Error('Máy chủ trả về dữ liệu lạ, không đọc được. Kiểm tra lại URL Apps Script và quyền truy cập “Anyone”.');}
+    });
+}
+function describeError(res){
+  var map={
+    unauthorized:'Sai mật khẩu quản trị. Kiểm tra lại mật khẩu đã đặt trong Apps Script (Script Properties: ADMIN_PASSWORD).',
+    server_not_configured:'Apps Script chưa đặt mật khẩu ADMIN_PASSWORD trong Script Properties.',
+    missing_stock:'Có món chưa nhập số món lẻ (cột G) trong Sheet nên chưa trừ được.',
+    insufficient:'Kho không đủ hàng cho phiếu này, chưa trừ món nào.',
+    unknown_item:'Có mã món không tồn tại trong Sheet, chưa trừ món nào.',
+    invalid:'Dữ liệu gửi lên không hợp lệ, chưa trừ món nào.'
+  };
+  var msg=(res&&res.message)||map[res&&res.error]||'Có lỗi khi trừ kho, chưa rõ đã trừ hay chưa.';
+  if(res&&res.details&&res.details.length){
+    msg+='\n'+res.details.map(function(d){return '• '+(d.name||d.id)+': '+d.reason;}).join('\n');
+  }
+  return msg;
+}
+$('ping').onclick=function(){
+  var c=connInfo();
+  if(c.error){setConn(c.error,'err');$('settings').open=true;return;}
+  setConn('Đang kiểm tra kết nối…');
+  postApps(c.url,{action:'ping',password:c.password})
+    .then(function(res){
+      if(res&&res.ok)setConn('Kết nối tốt, mật khẩu đúng. Nút “Đã giao — trừ kho” đã sẵn sàng.','ok');
+      else setConn(describeError(res),'err');
+    })
+    .catch(function(e){setConn('Không gọi được Apps Script: '+(e&&e.message?e.message:e)+'\nKiểm tra mạng, URL và quyền truy cập Web App (Anyone).','err');});
+};
+function newOrderId(){
+  if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+  return 'ord-'+Date.now()+'-'+Math.random().toString(16).slice(2,10);
+}
+$('deliver').onclick=function(){
+  if(busy||!state.lines.length)return;
+  var c=connInfo();
+  if(c.error){setStatus(c.error,'err');$('settings').open=true;return;}
+  var agg=aggregateLines(state.lines);
+  var listText=agg.map(function(l){return '• '+l.name+': trừ '+fmt(l.sets)+' set ('+fmt(l.sets*l.pack)+' món lẻ)';}).join('\n');
+  if(!window.confirm('Xác nhận đã giao và trừ kho trong Sheet?\n\n'+listText))return;
+  var fingerprint=JSON.stringify(agg.map(function(l){return[l.id,l.sets];}));
+  if(state.orderFingerprint!==fingerprint||!state.orderId){
+    state.orderId=newOrderId();state.orderFingerprint=fingerprint;save();
+  }
+  busy=true;renderLines();
+  setStatus('Đang trừ kho…');
+  postApps(c.url,{action:'deliver',password:c.password,orderId:state.orderId,
+      lines:agg.map(function(l){return{id:l.id,sets:l.sets};})})
+    .then(function(res){
+      busy=false;
+      if(res&&res.ok){
+        var linesText=(res.details||[]).map(function(d){
+          return '• '+d.name+': đã trừ '+fmt(d.sets)+' set, còn '+fmt(d.after)+' món lẻ ('+fmt(d.remainingSets)+' set)';
+        }).join('\n');
+        var head=res.status==='already_processed'
+          ?'Phiếu này đã được trừ kho trước đó rồi, không trừ lại.'
+          :'Đã trừ kho xong.';
+        state.lines=[];state.orderId='';state.orderFingerprint='';save();
+        return loadSheet().then(function(){setStatus(head+(linesText?'\n'+linesText:''),'ok');render();});
+      }
+      setStatus(describeError(res)+'\nPhiếu vẫn còn nguyên, sửa xong bấm lại được, không sợ trừ trùng.','err');
+      renderLines();
+    })
+    .catch(function(e){
+      busy=false;
+      setStatus('Mất mạng hoặc không gọi được Apps Script: '+(e&&e.message?e.message:e)+
+        '\nChưa rõ máy chủ đã nhận hay chưa. Cứ bấm lại nút Đã giao với nguyên phiếu này — hệ thống chống trừ trùng nên không bị trừ hai lần.','err');
+      renderLines();
+    });
+};
+
+syncInputs();render();loadSheet();
+setInterval(loadSheet,60000);
+}
+</script>
+</body>
+</html>

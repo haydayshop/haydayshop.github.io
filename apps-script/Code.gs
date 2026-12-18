@@ -1,0 +1,199 @@
+/**
+ * Hay Day Shop — Apps Script trừ kho khi đã giao hàng.
+ *
+ * HƯỚNG DẪN TRIỂN KHAI (làm một lần, trong tài khoản Google của chủ shop):
+ * 1. Mở Google Sheet "Kho hàng Hay Day Shop" > menu Tiện ích mở rộng (Extensions)
+ *    > Apps Script. Xóa code mẫu, dán toàn bộ file này vào, bấm Lưu.
+ * 2. Đặt mật khẩu quản trị: biểu tượng bánh răng Cài đặt dự án (Project Settings)
+ *    > mục Thuộc tính tập lệnh (Script Properties) > Thêm thuộc tính:
+ *    tên ADMIN_PASSWORD, giá trị là mật khẩu tự chọn. KHÔNG ghi mật khẩu vào
+ *    code này, không gửi mật khẩu vào chat.
+ *    (Cách khác: sửa mật khẩu trong hàm datMatKhauQuanTri() ở cuối file rồi
+ *    chạy hàm đó một lần, sau đó xóa mật khẩu khỏi code và lưu lại.)
+ * 3. Bấm Deploy > New deployment > chọn loại Web app:
+ *    - Execute as: Me (chính chủ shop)
+ *    - Who has access: Anyone
+ *    Bấm Deploy, cấp quyền khi Google hỏi, rồi copy URL dạng
+ *    https://script.google.com/macros/s/.../exec
+ * 4. Mở trang tool.html của shop > Cài đặt kết nối trừ kho > dán URL,
+ *    nhập mật khẩu > bấm "Kiểm tra kết nối".
+ *
+ * CÁCH HOẠT ĐỘNG:
+ * - Nhận POST JSON {action:'ping'|'deliver', password, orderId, lines:[{id,sets}]}.
+ * - 'deliver': khóa toàn bộ thao tác bằng LockService, kiểm tra TẤT CẢ dòng
+ *   trước (món tồn tại, cột G đã có số, đủ món lẻ) rồi mới trừ cột G cho
+ *   tất cả. Có lỗi ở bất kỳ dòng nào thì không trừ món nào.
+ * - Chống trừ trùng: mỗi phiếu có orderId riêng; lịch sử ghi ở tab
+ *   "Lịch sử giao" (tự tạo nếu chưa có). orderId đã xử lý thì trả
+ *   already_processed và không trừ lại.
+ * - Sheet kho: tab "Kho", cột A mã món, C tên món, G số món lẻ trong game.
+ *   Gói: Thẻ màu (m01) 1.000 món/set, Bó hoa kim cương (p26) 50 món/set,
+ *   còn lại 100 món/set.
+ */
+
+var SHEET_KHO = 'Kho';
+var SHEET_LICH_SU = 'Lịch sử giao';
+var COT_MA = 1;    // A
+var COT_TEN = 3;   // C
+var COT_LE = 7;    // G — số món lẻ trong game
+
+function doGet() {
+  return ContentService.createTextOutput('Hay Day Shop Apps Script dang hoat dong.');
+}
+
+function doPost(e) {
+  try {
+    var body = {};
+    try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
+    catch (err) { return json_({ ok: false, error: 'invalid', message: 'Dữ liệu gửi lên không phải JSON hợp lệ.' }); }
+
+    var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+    if (!expected) {
+      return json_({ ok: false, error: 'server_not_configured',
+        message: 'Apps Script chưa đặt mật khẩu ADMIN_PASSWORD trong Script Properties.' });
+    }
+    if (!body.password || String(body.password) !== String(expected)) {
+      return json_({ ok: false, error: 'unauthorized', message: 'Sai mật khẩu quản trị.' });
+    }
+    if (body.action === 'ping') return json_({ ok: true, status: 'pong' });
+    if (body.action === 'deliver') return deliver_(body);
+    return json_({ ok: false, error: 'invalid', message: 'action không hợp lệ (chỉ nhận ping hoặc deliver).' });
+  } catch (err) {
+    return json_({ ok: false, error: 'server_error', message: 'Lỗi máy chủ: ' + err.message });
+  }
+}
+
+function packOf_(id) {
+  if (id === 'm01') return 1000;
+  if (id === 'p26') return 50;
+  return 100;
+}
+
+function deliver_(body) {
+  var orderId = String(body.orderId || '').trim();
+  if (orderId.length < 8 || orderId.length > 100) {
+    return json_({ ok: false, error: 'invalid', message: 'Thiếu mã phiếu (orderId) hợp lệ.' });
+  }
+  if (!Array.isArray(body.lines) || !body.lines.length) {
+    return json_({ ok: false, error: 'invalid', message: 'Phiếu không có món nào.' });
+  }
+  // Gộp các dòng trùng mã món, kiểm tra số set là số nguyên dương.
+  var wanted = {}, order = [];
+  for (var i = 0; i < body.lines.length; i++) {
+    var line = body.lines[i] || {};
+    var id = String(line.id || '').trim();
+    var sets = Number(line.sets);
+    if (!id || !isFinite(sets) || Math.floor(sets) !== sets || sets <= 0) {
+      return json_({ ok: false, error: 'invalid',
+        message: 'Dòng không hợp lệ: mã "' + id + '", số set "' + line.sets + '".' });
+    }
+    if (!wanted[id]) { wanted[id] = 0; order.push(id); }
+    wanted[id] += sets;
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var kho = ss.getSheetByName(SHEET_KHO);
+    if (!kho) return json_({ ok: false, error: 'server_error', message: 'Không thấy tab "' + SHEET_KHO + '" trong Sheet.' });
+    var history = getHistorySheet_(ss);
+
+    // Chống trừ trùng: orderId đã có trong lịch sử thì không trừ lại.
+    if (orderProcessed_(history, orderId)) {
+      return json_({ ok: true, status: 'already_processed',
+        message: 'Phiếu này đã được trừ kho trước đó, không trừ lại.', details: [] });
+    }
+
+    // Đọc toàn bộ kho: mã món -> {row, name, qty}
+    var values = kho.getDataRange().getValues();
+    var stock = {};
+    for (var r = 1; r < values.length; r++) {
+      var code = String(values[r][COT_MA - 1] || '').trim();
+      if (!code) continue;
+      stock[code] = {
+        row: r + 1,
+        name: String(values[r][COT_TEN - 1] || code),
+        qty: values[r][COT_LE - 1]
+      };
+    }
+
+    // Kiểm tra TẤT CẢ dòng trước khi trừ bất kỳ món nào.
+    var problems = [], plan = [];
+    order.forEach(function (id) {
+      var sets = wanted[id], pack = packOf_(id), need = sets * pack;
+      var item = stock[id];
+      if (!item) {
+        problems.push({ id: id, name: id, reason: 'mã món không có trong Sheet', kind: 'unknown_item' });
+        return;
+      }
+      var qty = (item.qty === '' || item.qty === null || item.qty === undefined) ? null : Number(item.qty);
+      if (qty === null || !isFinite(qty)) {
+        problems.push({ id: id, name: item.name, reason: 'chưa nhập số món lẻ ở cột G', kind: 'missing_stock' });
+        return;
+      }
+      if (qty < need) {
+        problems.push({ id: id, name: item.name, kind: 'insufficient',
+          reason: 'kho còn ' + qty + ' món lẻ (' + Math.floor(qty / pack) + ' set), phiếu cần ' + need + ' món (' + sets + ' set)' });
+        return;
+      }
+      plan.push({ id: id, name: item.name, row: item.row, sets: sets, pack: pack, need: need, before: qty, after: qty - need });
+    });
+    if (problems.length) {
+      var kind = problems[0].kind;
+      return json_({ ok: false, error: kind,
+        message: 'Chưa trừ món nào vì phiếu có vấn đề:', details: problems });
+    }
+
+    // Mọi dòng đều đủ hàng: trừ cột G cho tất cả, ghi lịch sử.
+    var now = new Date();
+    var details = plan.map(function (p) {
+      kho.getRange(p.row, COT_LE).setValue(p.after);
+      history.appendRow([now, orderId, p.id, p.name, p.sets, p.need, p.before, p.after]);
+      return { id: p.id, name: p.name, sets: p.sets, deducted: p.need,
+        before: p.before, after: p.after, remainingSets: Math.floor(p.after / p.pack) };
+    });
+    SpreadsheetApp.flush();
+    return json_({ ok: true, status: 'delivered', message: 'Đã trừ kho xong.', details: details });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getHistorySheet_(ss) {
+  var sheet = ss.getSheetByName(SHEET_LICH_SU);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_LICH_SU);
+    sheet.appendRow(['Thời gian', 'Mã phiếu (orderId)', 'Mã món', 'Tên món',
+      'Số set đã giao', 'Món lẻ đã trừ', 'Tồn trước (món lẻ)', 'Tồn sau (món lẻ)']);
+  }
+  return sheet;
+}
+
+function orderProcessed_(history, orderId) {
+  var last = history.getLastRow();
+  if (last < 2) return false;
+  var ids = history.getRange(2, 2, last - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) === orderId) return true;
+  }
+  return false;
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Cách đặt mật khẩu thay cho Script Properties:
+ * sửa 'DOI_MAT_KHAU_NAY' thành mật khẩu tự chọn, chạy hàm này một lần
+ * (nút Run trong Apps Script), rồi xóa mật khẩu khỏi code và lưu lại.
+ */
+function datMatKhauQuanTri() {
+  var matKhau = 'DOI_MAT_KHAU_NAY';
+  if (matKhau === 'DOI_MAT_KHAU_NAY') {
+    throw new Error('Hãy sửa DOI_MAT_KHAU_NAY thành mật khẩu của bạn trước khi chạy.');
+  }
+  PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', matKhau);
+}

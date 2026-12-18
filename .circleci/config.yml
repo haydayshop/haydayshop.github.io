@@ -10,12 +10,17 @@ jobs:
           command: |
             python3 scripts/validate_inventory.py
             test -s index.html
+            test -s tool.html
+            test -s apps-script/Code.gs
             grep -q "inventory.json" index.html
+            grep -q 'name="robots" content="noindex' tool.html
+            grep -q "ADMIN_PASSWORD" apps-script/Code.gs
       - run:
           name: Dong goi ban web
           command: |
             mkdir -p dist
-            cp index.html inventory.json README.md dist/
+            cp index.html tool.html inventory.json README.md dist/
+            cp -r apps-script dist/
             cp -r assets dist/ 2>/dev/null || true
             tar -czf haydayshop-web.tar.gz -C dist .
       - store_artifacts:
