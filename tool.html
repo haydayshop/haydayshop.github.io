@@ -74,7 +74,7 @@ h2{font-size:16px;margin:0 0 10px}
 <h2>Phiếu tính</h2>
 <div id="lines"><div class="hint">Chưa có món nào. Thêm món ở trên để lập phiếu gửi khách và trừ kho khi đã giao.</div></div>
 <div class="total" id="totalRow" style="display:none"><span>Tổng phiếu tính</span><span id="totalValue"></span></div>
-<div style="margin-top:10px"><label for="summary">Phiếu tính để gửi khách</label><textarea id="summary" readonly placeholder="Thêm món vào phiếu, nội dung gửi khách sẽ hiện ở đây."></textarea></div>
+<div style="margin-top:10px"><label for="summary">Phiếu tính để gửi khách</label><textarea id="summary" placeholder="Thêm món vào phiếu, nội dung gửi khách sẽ hiện ở đây. Hoặc dán / tự nhập nội dung của bạn vào ô này."></textarea></div>
 <div class="row"><button type="button" id="copy">Sao chép phiếu</button><button type="button" id="clear">Xóa phiếu</button></div>
 <button type="button" class="deliver" id="deliver" disabled>✅ Đã giao — trừ kho</button>
 <div class="status" id="status"></div>
@@ -167,7 +167,7 @@ function aggregateLines(lines){
 if(typeof document!=='undefined'){
 var byId={};FALLBACK_ITEMS.forEach(function(x){byId[x[0]]={id:x[0],name:x[1],price:x[2],pack:x[3]};});
 var LS_KEY='hayday-tool-v1',SS_PW='hayday-tool-pw';
-var defaults={item:'p01',qty:'',qtyTouched:false,price:'',priceTouched:false,buy:'1',disc:'0',lines:[],appsUrl:'',orderId:'',orderFingerprint:''};
+var defaults={item:'p01',qty:'',qtyTouched:false,price:'',priceTouched:false,buy:'1',disc:'0',lines:[],summaryText:'',summaryEdited:false,appsUrl:'',orderId:'',orderFingerprint:''};
 var state=Object.assign({},defaults);
 try{Object.assign(state,JSON.parse(localStorage.getItem(LS_KEY)||'{}'));}catch(e){}
 if(!byId[state.item])state.item='p01';
@@ -262,13 +262,15 @@ function renderLines(){
     left.textContent=l.name+' · '+fmt(l.buy)+' set ('+fmt(l.buy*l.pack)+' món)'+(l.disc?' · giảm '+l.disc+'%':'');
     var right=document.createElement('span');right.style.whiteSpace='nowrap';
     var b=document.createElement('button');b.type='button';b.textContent='Xóa';
-    b.onclick=function(){state.lines.splice(i,1);save();render();};
+    b.onclick=function(){state.lines.splice(i,1);state.summaryEdited=false;save();render();};
     right.textContent=fmt(amt)+'đ ';right.appendChild(b);
     d.appendChild(left);d.appendChild(right);wrap.appendChild(d);
   });
   $('totalRow').style.display=state.lines.length?'flex':'none';
   $('totalValue').textContent=fmt(total)+'đ';
-  $('summary').value=state.lines.length?('Hay Day Shop\n'+summary.join('\n')+'\nTổng: '+fmt(total)+'đ'):'';
+  var generated=state.lines.length?('Hay Day Shop\n'+summary.join('\n')+'\nTổng: '+fmt(total)+'đ'):'';
+  if(!state.summaryEdited){state.summaryText=generated;$('summary').value=generated;}
+  else if(document.activeElement!==$('summary'))$('summary').value=state.summaryText||'';
   $('deliver').disabled=busy||!state.lines.length;
 }
 function loadSheet(){
@@ -305,12 +307,13 @@ $('add').onclick=function(){
   state.lines.forEach(function(l){if(l.id===it.id&&l.price===pr&&l.disc===disc)found=l;});
   if(found)found.buy+=buy;
   else state.lines.push({id:it.id,name:it.name,pack:it.pack,price:pr,buy:buy,disc:disc});
-  setStatus('');save();render();
+  state.summaryEdited=false;setStatus('');save();render();
 };
 $('clear').onclick=function(){
-  if(state.lines.length&&!window.confirm('Xóa toàn bộ phiếu tính?'))return;
-  state.lines=[];state.orderId='';state.orderFingerprint='';setStatus('');save();render();
+  if((state.lines.length||state.summaryText)&&!window.confirm('Xóa toàn bộ phiếu tính?'))return;
+  state.lines=[];state.summaryText='';state.summaryEdited=false;state.orderId='';state.orderFingerprint='';setStatus('');save();render();
 };
+$('summary').addEventListener('input',function(e){state.summaryText=e.target.value;state.summaryEdited=true;save();});
 $('copy').onclick=function(){
   var t=$('summary');if(!t.value)return;
   t.focus();t.select();
@@ -405,7 +408,7 @@ $('deliver').onclick=function(){
         var head=res.status==='already_processed'
           ?'Phiếu này đã được trừ kho trước đó rồi, không trừ lại.'
           :'Đã trừ kho xong.';
-        state.lines=[];state.orderId='';state.orderFingerprint='';save();
+        state.lines=[];state.summaryText='';state.summaryEdited=false;state.orderId='';state.orderFingerprint='';save();
         return loadSheet().then(function(){setStatus(head+(linesText?'\n'+linesText:''),'ok');render();});
       }
       setStatus(describeError(res)+'\nPhiếu vẫn còn nguyên, sửa xong bấm lại được, không sợ trừ trùng.','err');
