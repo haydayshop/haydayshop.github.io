@@ -90,10 +90,11 @@ h2{font-size:16px;margin:0 0 10px}
 <div style="margin-top:10px">
 <label for="adminPw">Mật khẩu quản trị</label>
 <input id="adminPw" type="password" placeholder="Mật khẩu đã đặt trong Apps Script" autocomplete="current-password">
+<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:400"><input id="rememberPw" type="checkbox" checked style="width:auto"> Lưu mật khẩu trên máy này</label>
 </div>
 <div class="row"><button type="button" id="ping">Kiểm tra kết nối</button></div>
 <div class="status" id="connStatus"></div>
-<div class="hint">URL được lưu trên máy này. Mật khẩu chỉ giữ trong phiên mở trang, đóng trang là mất, không lưu vào web hay repo. Chưa có URL thì xem file hướng dẫn triển khai Apps Script đi kèm.</div>
+<div class="hint">URL và mật khẩu được lưu trên máy này để khỏi nhập lại. Chỉ lưu trên máy của bạn, không lưu vào web hay repo, gửi link tool cho người khác họ cũng không có mật khẩu của bạn. Bỏ tick “Lưu mật khẩu trên máy này” để xóa mật khẩu đã lưu.</div>
 </details>
 </div>
 </div>
@@ -320,8 +321,21 @@ $('copy').onclick=function(){
 
 /* ===== Kết nối Apps Script ===== */
 $('appsUrl').addEventListener('input',function(e){state.appsUrl=e.target.value.trim();save();});
-try{$('adminPw').value=sessionStorage.getItem(SS_PW)||'';}catch(e){}
-$('adminPw').addEventListener('input',function(e){try{sessionStorage.setItem(SS_PW,e.target.value);}catch(err){}});
+try{
+  var savedPw=localStorage.getItem(SS_PW);
+  if(savedPw===null){savedPw=sessionStorage.getItem(SS_PW)||'';if(savedPw)localStorage.setItem(SS_PW,savedPw);}
+  $('adminPw').value=savedPw||'';
+  $('rememberPw').checked=localStorage.getItem(SS_PW+'-remember')!=='0';
+}catch(e){}
+function persistPw(){
+  try{
+    if($('rememberPw').checked){localStorage.setItem(SS_PW,$('adminPw').value);localStorage.setItem(SS_PW+'-remember','1');}
+    else{localStorage.removeItem(SS_PW);localStorage.setItem(SS_PW+'-remember','0');}
+    sessionStorage.setItem(SS_PW,$('adminPw').value);
+  }catch(err){}
+}
+$('adminPw').addEventListener('input',persistPw);
+$('rememberPw').addEventListener('change',persistPw);
 function connInfo(){
   var url=($('appsUrl').value||'').trim(),pw=$('adminPw').value||'';
   if(!url)return{error:'Chưa dán URL Apps Script. Mở mục “Cài đặt kết nối trừ kho” ở dưới và dán URL vào.'};
