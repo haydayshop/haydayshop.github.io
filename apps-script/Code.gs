@@ -67,6 +67,7 @@ function doPost(e) {
 function packOf_(id) {
   if (id === 'm01') return 1000;
   if (id === 'p26') return 50;
+  if (['p55','p56','p57','p58','p59','p60','p61','p62'].indexOf(id) >= 0) return 50;
   if (id.charAt(0) === 's') return 1;
   return 100;
 }
