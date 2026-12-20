@@ -473,9 +473,9 @@ $('makeQr').addEventListener('click',()=>{
   const amount=sum();
   if(amount<=0){setStatus('Tổng tiền đang bằng 0, chưa tạo mã QR được.');return;}
   qrCode='HDS'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase();
-  const img='https://img.vietqr.io/image/ICB-101888441861-compact2.png?amount='+amount+'&addInfo='+encodeURIComponent(qrCode)+'&accountName='+encodeURIComponent('NGUYEN TRUNG QUAN');
+  const img='https://img.vietqr.io/image/ICB-101888441861-compact2.png?amount='+amount+'&addInfo='+encodeURIComponent('SEVQR '+qrCode)+'&accountName='+encodeURIComponent('NGUYEN TRUNG QUAN');
   $('qrImg').src=img;
-  $('qrInfo').innerHTML='Số tiền: <b>'+money(amount)+'</b><br>Nội dung: <b>'+qrCode+'</b>';
+  $('qrInfo').innerHTML='Số tiền: <b>'+money(amount)+'</b><br>Nội dung: <b>SEVQR '+qrCode+'</b>';
   $('qrBox').hidden=false;
   const end=Date.now()+15*60*1000;
   clearInterval(qrTimer);
