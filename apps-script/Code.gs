@@ -64,11 +64,16 @@ function doPost(e) {
   }
 }
 
-function packOf_(id) {
+function packOf_(id, detail) {
+  if (id.charAt(0) === 's') return 1;
+  var m = String(detail || '').trim().match(/^([0-9][0-9.]*)/);
+  if (m) {
+    var n = parseInt(m[1].replace(/\./g, ''), 10);
+    if (n > 0) return n;
+  }
   if (id === 'm01') return 1000;
   if (id === 'p26') return 50;
   if (['p55','p56','p57','p58','p59','p60','p61','p62'].indexOf(id) >= 0) return 50;
-  if (id.charAt(0) === 's') return 1;
   return 100;
 }
 
@@ -117,14 +122,15 @@ function deliver_(body) {
       stock[code] = {
         row: r + 1,
         name: String(values[r][COT_TEN - 1] || code),
-        qty: values[r][COT_LE - 1]
+        qty: values[r][COT_LE - 1],
+        detail: values[r][3]
       };
     }
 
     // Kiểm tra TẤT CẢ dòng trước khi trừ bất kỳ món nào.
     var problems = [], plan = [];
     order.forEach(function (id) {
-      var sets = wanted[id], pack = packOf_(id), need = sets * pack;
+      var sets = wanted[id], pack = packOf_(id, stock[id] ? stock[id].detail : ''), need = sets * pack;
       var item = stock[id];
       if (!item) {
         problems.push({ id: id, name: id, reason: 'mã món không có trong Sheet', kind: 'unknown_item' });

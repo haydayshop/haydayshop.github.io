@@ -48,7 +48,7 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Bản 4.28 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.29 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
 <div class="card">
 <label for="item">Món hàng</label>
@@ -141,9 +141,15 @@ function parseSheetCsv(text,validIds){
   parseCsv(text).forEach(function(cells){
     var id=String(cells[0]||'').trim();
     if(!validIds[id])return;
-    out[id]={sets:parseSheetNumber(cells[1]),price:parseSheetNumber(cells[4]),qty:parseSheetNumber(cells[6])};
+    out[id]={sets:parseSheetNumber(cells[1]),price:parseSheetNumber(cells[4]),qty:parseSheetNumber(cells[6]),detail:String(cells[3]||'').trim()};
   });
   return out;
+}
+function packFromDetail(id,detail,fallback){
+  if(id&&id.charAt(0)==='s')return 1;
+  var m=String(detail||'').trim().match(/^([0-9][0-9.]*)/);
+  if(m){var n=parseInt(m[1].replace(/\./g,''),10);if(n>0)return n;}
+  return fallback;
 }
 function calcLine(pack,qty,price,buy,disc){
   disc=Math.min(100,Math.max(0,disc||0));
@@ -388,6 +394,15 @@ function loadSheet(){
       var parsed=parseSheetCsv(text,byId);
       if(!Object.keys(parsed).length)throw new Error('Sheet trống');
       sheet=parsed;sheetOk=true;sheetAt=new Date();
+      Object.keys(sheet).forEach(function(id){
+        var it=byId[id];if(!it)return;
+        var d=sheet[id].detail;
+        if(d){
+          it.pack=packFromDetail(id,d,it.pack);
+          var base=it.name.split(' — ')[0];
+          it.name=(id.charAt(0)==='s')?(base+' — '+d):base;
+        }
+      });
       refreshOptionLabels();applySheetToInputs();save();syncInputs();render();
     })
     .catch(function(){sheetOk=false;render();});
