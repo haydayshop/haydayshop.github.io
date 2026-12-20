@@ -48,7 +48,7 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Bản 4.33 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.34 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
 <div class="card">
 <label for="item">Món hàng</label>
@@ -79,6 +79,14 @@ h2{font-size:16px;margin:0 0 10px}
 <div class="row"><button type="button" id="copy">Sao chép phiếu</button><button type="button" id="clear">Xóa phiếu</button></div>
 <button type="button" class="deliver" id="deliver" disabled>✅ Đã giao — trừ kho</button>
 <div class="status" id="status"></div>
+</div>
+
+<div class="card">
+<h2 style="margin:0 0 8px;font-size:19px">🔔 Đơn hàng cần giao <span id="orderCount"></span></h2>
+<div class="row"><button type="button" id="notifyBtn">🔔 Bật thông báo đơn mới</button><button type="button" id="refreshOrders">↻ Tải lại đơn</button></div>
+<div class="status" id="ordersMsg"></div>
+<div id="ordersList"><div class="hint">Đang tải đơn hàng…</div></div>
+<div class="hint">Khách bấm Tạo mã nạp trên web là đơn hiện ở đây, tool tự kiểm tra mỗi 30 giây. Bật thông báo thì có đơn mới máy sẽ báo + kêu. Giao xong bấm Đã giao — trừ kho ngay trong đơn.</div>
 </div>
 
 <div class="card">
@@ -636,6 +644,89 @@ $('saveNotice').onclick=function(){
     })
     .catch(function(e){msg.textContent='Không gọi được máy chủ: '+(e&&e.message?e.message:e);msg.className='status err';});
 };
+
+var knownOrderCodes=null;
+function escHtml(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function beep(){
+  try{
+    var ctx=new (window.AudioContext||window.webkitAudioContext)();
+    var o=ctx.createOscillator(),g=ctx.createGain();
+    o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.15,ctx.currentTime);
+    o.start();o.stop(ctx.currentTime+0.35);
+  }catch(e){}
+}
+function loadOrders(announce){
+  var c=connInfo();var msg=$('ordersMsg');
+  if(c.error){$('ordersList').innerHTML='<div class="hint">Nhập URL + mật khẩu quản trị ở mục Cài đặt kết nối bên dưới để xem đơn.</div>';return;}
+  postApps(c.url,{action:'listOrders',password:c.password})
+    .then(function(res){
+      if(!res||!res.ok){msg.textContent=describeError(res);msg.className='status err';return;}
+      msg.textContent='';var orders=res.orders||[];
+      $('orderCount').textContent=orders.length?'('+orders.length+')':'';
+      var codes=orders.map(function(o){return o.code;});
+      if(announce&&knownOrderCodes){
+        var fresh=orders.filter(function(o){return knownOrderCodes.indexOf(o.code)<0;});
+        if(fresh.length){
+          beep();
+          if(window.Notification&&Notification.permission==='granted'){
+            new Notification('Hay Day Shop: có '+fresh.length+' đơn mới',{body:fresh[0].detail+' · '+fmt(fresh[0].total)+'đ'});
+          }
+          msg.textContent='🔔 Có '+fresh.length+' đơn mới!';msg.className='status ok';
+        }
+      }
+      knownOrderCodes=codes;
+      if(!orders.length){$('ordersList').innerHTML='<div class="hint">Chưa có đơn nào chờ giao.</div>';return;}
+      $('ordersList').innerHTML=orders.map(function(o){
+        var t=o.time?new Date(o.time).toLocaleString('vi-VN'):'';
+        return '<div style="border:1px solid var(--line,#ddd);border-radius:12px;padding:12px;margin:10px 0">'
+          +'<b>'+escHtml(o.code)+'</b> · '+escHtml(t)+'<br>'
+          +(o.customer?'Khách: <b>'+escHtml(o.customer)+'</b><br>':'')
+          +(o.farm?'Farm: <b>'+escHtml(o.farm)+'</b><br>':'')
+          +escHtml(o.detail)+'<br>Tổng: <b>'+fmt(o.total)+'đ</b>'
+          +(o.note?'<br>Ghi chú: '+escHtml(o.note):'')
+          +'<div class="row"><button type="button" data-deliver-order="'+escHtml(o.code)+'">✅ Đã giao — trừ kho</button>'
+          +'<button type="button" data-cancel-order="'+escHtml(o.code)+'">Hủy đơn</button></div></div>';
+      }).join('');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-deliver-order]'),function(b){
+        b.onclick=function(){deliverOrder(b.getAttribute('data-deliver-order'),orders);};
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cancel-order]'),function(b){
+        b.onclick=function(){
+          if(!window.confirm('Hủy đơn '+b.getAttribute('data-cancel-order')+'?'))return;
+          postApps(c.url,{action:'cancelOrder',password:c.password,code:b.getAttribute('data-cancel-order')})
+            .then(function(){loadOrders(false);});
+        };
+      });
+    })
+    .catch(function(e){msg.textContent='Không tải được đơn: '+(e&&e.message?e.message:e);msg.className='status err';});
+}
+function deliverOrder(code,orders){
+  var c=connInfo();var msg=$('ordersMsg');
+  var order=null;orders.forEach(function(o){if(o.code===code)order=o;});
+  if(!order)return;
+  if(!window.confirm('Đã giao đơn '+code+' cho khách rồi? Bấm OK để trừ kho và đóng đơn.'))return;
+  msg.textContent='Đang trừ kho đơn '+code+'…';msg.className='status';
+  postApps(c.url,{action:'deliver',password:c.password,orderId:code,lines:order.lines})
+    .then(function(res){
+      if(res&&res.ok){
+        return postApps(c.url,{action:'completeOrder',password:c.password,code:code})
+          .then(function(){msg.textContent='Đã giao + trừ kho xong đơn '+code+'.';msg.className='status ok';loadOrders(false);loadSheet();});
+      }
+      msg.textContent=describeError(res);msg.className='status err';
+    })
+    .catch(function(e){msg.textContent='Không gọi được máy chủ: '+(e&&e.message?e.message:e);msg.className='status err';});
+}
+$('refreshOrders').onclick=function(){loadOrders(false);};
+$('notifyBtn').onclick=function(){
+  if(!window.Notification){$('ordersMsg').textContent='Trình duyệt này không hỗ trợ thông báo.';return;}
+  Notification.requestPermission().then(function(p){
+    $('ordersMsg').textContent=p==='granted'?'Đã bật thông báo đơn mới. Giữ tool mở để nhận báo.':'Chưa được cấp quyền thông báo.';
+    $('ordersMsg').className='status '+(p==='granted'?'ok':'err');
+    if(p==='granted')beep();
+  });
+};
+loadOrders(false);setInterval(function(){loadOrders(true);},30000);
 refreshWebStatus();setInterval(refreshWebStatus,60000);
 }
 </script>

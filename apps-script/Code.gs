@@ -48,6 +48,7 @@ function doPost(e) {
     try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
     catch (err) { return json_({ ok: false, error: 'invalid', message: 'Dữ liệu gửi lên không phải JSON hợp lệ.' }); }
 
+    if (body.action === 'createOrder') return createOrder_(body);
     var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
     if (!expected) {
       return json_({ ok: false, error: 'server_not_configured',
@@ -60,6 +61,9 @@ function doPost(e) {
     if (body.action === 'deliver') return deliver_(body);
     if (body.action === 'setStatus') return setStatus_(body);
     if (body.action === 'setNotice') return setNotice_(body);
+    if (body.action === 'listOrders') return listOrders_(body);
+    if (body.action === 'completeOrder') return completeOrder_(body);
+    if (body.action === 'cancelOrder') return cancelOrder_(body);
     return json_({ ok: false, error: 'invalid', message: 'action không hợp lệ (chỉ nhận ping hoặc deliver).' });
   } catch (err) {
     return json_({ ok: false, error: 'server_error', message: 'Lỗi máy chủ: ' + err.message });
@@ -233,3 +237,73 @@ function setNotice_(body) {
   sh.getRange('A3:B3').setValues([['thongBao', message]]);
   return json_({ ok: true, message: message });
 }
+
+function getOrdersSheet_(ss) {
+  var sh = ss.getSheetByName('DonHang');
+  if (!sh) {
+    sh = ss.insertSheet('DonHang');
+    sh.getRange('A1:I1').setValues([['MaDon','ThoiGian','Khach','Farm','GhiChu','ChiTiet','TongTien','TrangThai','LinesJson']]);
+  }
+  return sh;
+}
+function createOrder_(body) {
+  var code = String(body.code || '').trim().toUpperCase();
+  if (!/^HDS[A-Z0-9]{6,30}$/.test(code)) return json_({ ok: false, error: 'invalid', message: 'Mã đơn không hợp lệ.' });
+  if (!Array.isArray(body.lines) || !body.lines.length || body.lines.length > 50) {
+    return json_({ ok: false, error: 'invalid', message: 'Đơn không có món nào.' });
+  }
+  var lines = [], total = 0, detail = [];
+  for (var i = 0; i < body.lines.length; i++) {
+    var l = body.lines[i] || {};
+    var id = String(l.id || '').trim(), sets = Number(l.sets), price = Number(l.price);
+    if (!/^[a-z][0-9]{2}$/.test(id) || !isFinite(sets) || Math.floor(sets) !== sets || sets <= 0 || sets > 999 ||
+        !isFinite(price) || price < 0 || price > 100000000) {
+      return json_({ ok: false, error: 'invalid', message: 'Dòng đơn không hợp lệ.' });
+    }
+    var name = String(l.name || id).slice(0, 120);
+    lines.push({ id: id, sets: sets });
+    total += sets * price;
+    detail.push(name + ' x' + sets);
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = getOrdersSheet_(ss);
+    var values = sh.getDataRange().getValues();
+    for (var r = 1; r < values.length; r++) {
+      if (String(values[r][0]) === code) return json_({ ok: true, status: 'exists', code: code });
+    }
+    sh.appendRow([code, new Date(), String(body.customer || '').slice(0,100), String(body.farm || '').slice(0,160),
+      String(body.note || '').slice(0,500), detail.join('; '), total, 'Chờ giao', JSON.stringify(lines)]);
+    return json_({ ok: true, status: 'created', code: code, total: total });
+  } finally { lock.releaseLock(); }
+}
+function listOrders_(body) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = getOrdersSheet_(ss);
+  var values = sh.getDataRange().getValues();
+  var out = [];
+  for (var r = values.length - 1; r >= 1 && out.length < 50; r--) {
+    if (String(values[r][7]) !== 'Chờ giao') continue;
+    out.push({ code: String(values[r][0]), time: values[r][1] ? new Date(values[r][1]).toISOString() : '',
+      customer: String(values[r][2] || ''), farm: String(values[r][3] || ''), note: String(values[r][4] || ''),
+      detail: String(values[r][5] || ''), total: Number(values[r][6] || 0),
+      lines: JSON.parse(String(values[r][8] || '[]')) });
+  }
+  return json_({ ok: true, orders: out });
+}
+function setOrderStatus_(body, status) {
+  var code = String(body.code || '').trim().toUpperCase();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = getOrdersSheet_(ss);
+  var values = sh.getDataRange().getValues();
+  for (var r = 1; r < values.length; r++) {
+    if (String(values[r][0]) === code) {
+      sh.getRange(r + 1, 8).setValue(status);
+      return json_({ ok: true, code: code, status: status });
+    }
+  }
+  return json_({ ok: false, error: 'not_found', message: 'Không thấy đơn ' + code });
+}
+function completeOrder_(body) { return setOrderStatus_(body, 'Đã giao'); }
+function cancelOrder_(body) { return setOrderStatus_(body, 'Đã hủy'); }
