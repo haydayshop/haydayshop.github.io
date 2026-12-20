@@ -48,7 +48,7 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Bản 4.32 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.33 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
 <div class="card">
 <label for="item">Món hàng</label>
@@ -90,6 +90,12 @@ h2{font-size:16px;margin:0 0 10px}
 </div>
 <div class="row"><button type="button" id="webOff">🔴 Tắt web — hiện bảo trì</button><button type="button" id="webOn">🟢 Mở web</button></div>
 <div class="status" id="webStatusMsg"></div>
+<div style="margin-top:14px">
+<label for="noticeText">📣 Thông báo trên web (dòng đầu là tiêu đề, mỗi dòng sau là một đoạn; để trống là ẩn thông báo)</label>
+<textarea id="noticeText" rows="4" placeholder="🎁 Ưu đãi mua số lượng lớn&#10;Barn Silo số lượng trên 15 tag vui lòng ib shop để được hạ giá"></textarea>
+</div>
+<div class="row"><button type="button" id="saveNotice">💾 Lưu thông báo lên web</button></div>
+<div class="status" id="noticeMsg"></div>
 <div class="hint">Tắt web thì khách vào chỉ thấy trang “Shop đang bảo trì” kèm giờ mở lại. Đến giờ mở lại web tự mở. Bấm Mở web là mở ngay. Cần URL + mật khẩu quản trị ở mục Cài đặt kết nối bên dưới.</div>
 </div>
 
@@ -589,6 +595,7 @@ function refreshWebStatus(){
       var cfg={};
       parseCsv(text).forEach(function(c){if(c[0])cfg[String(c[0]).trim()]=String(c[1]||'').trim();});
       var el=$('webStatus');
+      if(document.activeElement!==$('noticeText')&&cfg.thongBao!==undefined)$('noticeText').value=cfg.thongBao||'';
       if(cfg.trangThai==='off'){
         var t=cfg.moLaiLuc?new Date(cfg.moLaiLuc):null;
         el.innerHTML='🔴 Web đang <b>TẮT</b> (bảo trì)'+(t&&!isNaN(t)?' · mở lại lúc <b>'+t.toLocaleString('vi-VN')+'</b>':'');
@@ -617,6 +624,18 @@ function setWebStatus(status){
 }
 $('webOff').onclick=function(){setWebStatus('off');};
 $('webOn').onclick=function(){setWebStatus('on');};
+
+$('saveNotice').onclick=function(){
+  var c=connInfo();var msg=$('noticeMsg');
+  if(c.error){msg.textContent=c.error;msg.className='status err';$('settings').open=true;return;}
+  msg.textContent='Đang lưu thông báo…';msg.className='status';
+  postApps(c.url,{action:'setNotice',password:c.password,message:$('noticeText').value})
+    .then(function(res){
+      if(res&&res.ok){msg.textContent='Đã lưu, web khách cập nhật thông báo sau tối đa 30 giây.';msg.className='status ok';}
+      else{msg.textContent=describeError(res);msg.className='status err';}
+    })
+    .catch(function(e){msg.textContent='Không gọi được máy chủ: '+(e&&e.message?e.message:e);msg.className='status err';});
+};
 refreshWebStatus();setInterval(refreshWebStatus,60000);
 }
 </script>

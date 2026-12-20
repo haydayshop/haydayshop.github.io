@@ -59,6 +59,7 @@ function doPost(e) {
     if (body.action === 'ping') return json_({ ok: true, status: 'pong' });
     if (body.action === 'deliver') return deliver_(body);
     if (body.action === 'setStatus') return setStatus_(body);
+    if (body.action === 'setNotice') return setNotice_(body);
     return json_({ ok: false, error: 'invalid', message: 'action không hợp lệ (chỉ nhận ping hoặc deliver).' });
   } catch (err) {
     return json_({ ok: false, error: 'server_error', message: 'Lỗi máy chủ: ' + err.message });
@@ -217,10 +218,18 @@ function setStatus_(body) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName('CauHinh');
   if (!sh) sh = ss.insertSheet('CauHinh');
-  sh.getRange('A1:B3').setValues([
+  sh.getRange('A1:B2').setValues([
     ['trangThai', status],
     ['moLaiLuc', status === 'off' ? reopenAt : ''],
-    ['thongBao', String(body.message || '').trim()]
   ]);
   return json_({ ok: true, status: status, reopenAt: status === 'off' ? reopenAt : '' });
+}
+
+function setNotice_(body) {
+  var message = String(body.message || '').slice(0, 2000);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('CauHinh');
+  if (!sh) sh = ss.insertSheet('CauHinh');
+  sh.getRange('A3:B3').setValues([['thongBao', message]]);
+  return json_({ ok: true, message: message });
 }
