@@ -271,7 +271,15 @@ function createOrder_(body) {
     var sh = getOrdersSheet_(ss);
     var values = sh.getDataRange().getValues();
     for (var r = 1; r < values.length; r++) {
-      if (String(values[r][0]) === code) return json_({ ok: true, status: 'exists', code: code });
+      if (String(values[r][0]) === code) {
+        if (String(values[r][7]) === 'Chờ giao') {
+          sh.getRange(r + 1, 1, 1, 9).setValues([[code, new Date(), String(body.customer || '').slice(0,100),
+            String(body.farm || '').slice(0,160), String(body.note || '').slice(0,500),
+            detail.join('; '), total, 'Chờ giao', JSON.stringify(lines)]]);
+          return json_({ ok: true, status: 'updated', code: code, total: total });
+        }
+        return json_({ ok: true, status: 'exists', code: code });
+      }
     }
     sh.appendRow([code, new Date(), String(body.customer || '').slice(0,100), String(body.farm || '').slice(0,160),
       String(body.note || '').slice(0,500), detail.join('; '), total, 'Chờ giao', JSON.stringify(lines)]);
