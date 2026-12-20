@@ -48,7 +48,7 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Bản 4.30 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.32 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
 <div class="card">
 <label for="item">Món hàng</label>
@@ -580,7 +580,6 @@ $('deliver').onclick=function(){
 
 syncInputs();render();loadSheet();
 setInterval(loadSheet,60000);
-}
 
 var CONFIG_CSV_URL='https://docs.google.com/spreadsheets/d/1AMbGVLCEZgxmNohfXGWMaonLFK-AO4_7CLIB2qJY52M/gviz/tq?tqx=out:csv&sheet=CauHinh';
 function refreshWebStatus(){
@@ -619,6 +618,7 @@ function setWebStatus(status){
 $('webOff').onclick=function(){setWebStatus('off');};
 $('webOn').onclick=function(){setWebStatus('on');};
 refreshWebStatus();setInterval(refreshWebStatus,60000);
+}
 </script>
 </body>
 </html>
