@@ -48,7 +48,7 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Bản 4.29 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.30 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
 <div class="card">
 <label for="item">Món hàng</label>
@@ -79,6 +79,18 @@ h2{font-size:16px;margin:0 0 10px}
 <div class="row"><button type="button" id="copy">Sao chép phiếu</button><button type="button" id="clear">Xóa phiếu</button></div>
 <button type="button" class="deliver" id="deliver" disabled>✅ Đã giao — trừ kho</button>
 <div class="status" id="status"></div>
+</div>
+
+<div class="card">
+<h2 style="margin:0 0 8px;font-size:19px">🔌 Bật / tắt web</h2>
+<div class="hint" id="webStatus">Đang kiểm tra trạng thái web…</div>
+<div style="margin-top:10px">
+<label for="reopenAt">Thời gian web mở lại (khi tắt bảo trì)</label>
+<input id="reopenAt" type="datetime-local">
+</div>
+<div class="row"><button type="button" id="webOff">🔴 Tắt web — hiện bảo trì</button><button type="button" id="webOn">🟢 Mở web</button></div>
+<div class="status" id="webStatusMsg"></div>
+<div class="hint">Tắt web thì khách vào chỉ thấy trang “Shop đang bảo trì” kèm giờ mở lại. Đến giờ mở lại web tự mở. Bấm Mở web là mở ngay. Cần URL + mật khẩu quản trị ở mục Cài đặt kết nối bên dưới.</div>
 </div>
 
 <div class="card">
@@ -569,6 +581,44 @@ $('deliver').onclick=function(){
 syncInputs();render();loadSheet();
 setInterval(loadSheet,60000);
 }
+
+var CONFIG_CSV_URL='https://docs.google.com/spreadsheets/d/1AMbGVLCEZgxmNohfXGWMaonLFK-AO4_7CLIB2qJY52M/gviz/tq?tqx=out:csv&sheet=CauHinh';
+function refreshWebStatus(){
+  fetch(CONFIG_CSV_URL+'&t='+Date.now(),{cache:'no-store'})
+    .then(function(r){return r.text();})
+    .then(function(text){
+      var cfg={};
+      parseCsv(text).forEach(function(c){if(c[0])cfg[String(c[0]).trim()]=String(c[1]||'').trim();});
+      var el=$('webStatus');
+      if(cfg.trangThai==='off'){
+        var t=cfg.moLaiLuc?new Date(cfg.moLaiLuc):null;
+        el.innerHTML='🔴 Web đang <b>TẮT</b> (bảo trì)'+(t&&!isNaN(t)?' · mở lại lúc <b>'+t.toLocaleString('vi-VN')+'</b>':'');
+      }else el.innerHTML='🟢 Web đang <b>MỞ</b>, khách đặt hàng bình thường.';
+    })
+    .catch(function(){$('webStatus').textContent='Chưa kiểm tra được trạng thái web.';});
+}
+function setWebStatus(status){
+  var c=connInfo();
+  var msg=$('webStatusMsg');
+  if(c.error){msg.textContent=c.error;msg.className='status err';$('settings').open=true;return;}
+  var reopenAt='';
+  if(status==='off'){
+    var v=$('reopenAt').value;
+    if(v)reopenAt=new Date(v).toISOString();
+  }
+  msg.textContent='Đang gửi lệnh…';msg.className='status';
+  postApps(c.url,{action:'setStatus',password:c.password,status:status,reopenAt:reopenAt})
+    .then(function(res){
+      if(res&&res.ok){
+        msg.textContent=status==='off'?'Đã tắt web, khách sẽ thấy trang bảo trì sau tối đa 30 giây.':'Đã mở web, khách đặt hàng lại sau tối đa 30 giây.';
+        msg.className='status ok';refreshWebStatus();
+      }else{msg.textContent=describeError(res);msg.className='status err';}
+    })
+    .catch(function(e){msg.textContent='Không gọi được máy chủ: '+(e&&e.message?e.message:e);msg.className='status err';});
+}
+$('webOff').onclick=function(){setWebStatus('off');};
+$('webOn').onclick=function(){setWebStatus('on');};
+refreshWebStatus();setInterval(refreshWebStatus,60000);
 </script>
 </body>
 </html>

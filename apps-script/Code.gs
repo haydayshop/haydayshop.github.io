@@ -58,6 +58,7 @@ function doPost(e) {
     }
     if (body.action === 'ping') return json_({ ok: true, status: 'pong' });
     if (body.action === 'deliver') return deliver_(body);
+    if (body.action === 'setStatus') return setStatus_(body);
     return json_({ ok: false, error: 'invalid', message: 'action không hợp lệ (chỉ nhận ping hoặc deliver).' });
   } catch (err) {
     return json_({ ok: false, error: 'server_error', message: 'Lỗi máy chủ: ' + err.message });
@@ -205,4 +206,21 @@ function datMatKhauQuanTri() {
     throw new Error('Hãy sửa DOI_MAT_KHAU_NAY thành mật khẩu của bạn trước khi chạy.');
   }
   PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', matKhau);
+}
+
+function setStatus_(body) {
+  var status = String(body.status || '').trim();
+  if (status !== 'on' && status !== 'off') {
+    return json_({ ok: false, error: 'invalid', message: 'Trạng thái phải là on hoặc off.' });
+  }
+  var reopenAt = String(body.reopenAt || '').trim();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('CauHinh');
+  if (!sh) sh = ss.insertSheet('CauHinh');
+  sh.getRange('A1:B3').setValues([
+    ['trangThai', status],
+    ['moLaiLuc', status === 'off' ? reopenAt : ''],
+    ['thongBao', String(body.message || '').trim()]
+  ]);
+  return json_({ ok: true, status: status, reopenAt: status === 'off' ? reopenAt : '' });
 }
