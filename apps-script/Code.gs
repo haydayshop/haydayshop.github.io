@@ -329,15 +329,16 @@ function getRentalsSheet_(ss) {
   var sh = ss.getSheetByName('KhachBarnSilo');
   if (!sh) {
     sh = ss.insertSheet('KhachBarnSilo');
-    sh.getRange('A1:I1').setValues([['Ma','Khach','Farm','Loai','Goi','NgayBatDau','SoNgay','NgayHetHan','GhiChu']]);
+    sh.getRange('A1:J1').setValues([['Ma','Khach','Farm','Loai','Goi','NgayBatDau','SoNgay','NgayHetHan','GhiChu','MaFarm']]);
   }
+  if (!sh.getRange('J1').getValue()) sh.getRange('J1').setValue('MaFarm');
   return sh;
 }
 function rentalRow_(v) {
   return { code: String(v[0] || ''), customer: String(v[1] || ''), farm: String(v[2] || ''),
     kind: String(v[3] || ''), plan: String(v[4] || ''),
     start: v[5] ? new Date(v[5]).toISOString() : '', days: Number(v[6] || 0),
-    end: v[7] ? new Date(v[7]).toISOString() : '', note: String(v[8] || '') };
+    end: v[7] ? new Date(v[7]).toISOString() : '', note: String(v[8] || ''), farmCode: String(v[9] || '') };
 }
 function listRentals_(body) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -354,6 +355,7 @@ function listRentals_(body) {
 function addRental_(body) {
   var customer = String(body.customer || '').trim().slice(0, 100);
   var farm = String(body.farm || '').trim().slice(0, 160);
+  var farmCode = String(body.farmCode || '').trim().toUpperCase().slice(0, 40);
   var kind = String(body.kind || '').trim();
   var plan = String(body.plan || '').trim().slice(0, 80);
   var days = Number(body.days);
@@ -369,9 +371,9 @@ function addRental_(body) {
     var sh = getRentalsSheet_(ss);
     var code = 'BS' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyMMddHHmmss') +
       Math.floor(Math.random() * 90 + 10);
-    sh.appendRow([code, customer, farm, kind, plan, start, days, end, String(body.note || '').slice(0, 500)]);
+    sh.appendRow([code, customer, farm, kind, plan, start, days, end, String(body.note || '').slice(0, 500), farmCode]);
     SpreadsheetApp.flush();
-    return json_({ ok: true, rental: rentalRow_([code, customer, farm, kind, plan, start, days, end, String(body.note || '')]) });
+    return json_({ ok: true, rental: rentalRow_([code, customer, farm, kind, plan, start, days, end, String(body.note || ''), farmCode]) });
   } finally { lock.releaseLock(); }
 }
 function extendRental_(body) {
@@ -422,7 +424,7 @@ function deleteRental_(body) {
  * không trả ghi chú nội bộ. */
 function publicRental_(v) {
   var r = rentalRow_(v);
-  return { customer: r.customer, farm: r.farm, kind: r.kind, plan: r.plan,
+  return { customer: r.customer, farm: r.farm, farmCode: r.farmCode, kind: r.kind, plan: r.plan,
     start: r.start, days: r.days, end: r.end };
 }
 function normText_(s) {
@@ -440,6 +442,7 @@ function searchRentalPublic_(body) {
     var code = String(values[r][0] || '');
     if (!code) continue;
     if (code.toUpperCase() === q.toUpperCase() ||
+        String(values[r][9] || '').toUpperCase() === q.toUpperCase() ||
         normText_(values[r][1]).indexOf(nq) >= 0 ||
         normText_(values[r][2]).indexOf(nq) >= 0) {
       out.push(publicRental_(values[r]));

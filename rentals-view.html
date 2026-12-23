@@ -28,10 +28,10 @@ button{border:1px solid var(--green);background:var(--green);color:#fff;border-r
 <body>
 <div class="wrap">
 <h1>🏠 Hay Day Shop — Barn / Silo của bạn</h1>
-<div class="sub">Nhập tên farm của bạn (hoặc mã khách shop gửi) để xem gói Barn/Silo còn mấy ngày. Trang này chỉ xem, muốn gia hạn bạn nhắn shop nhé.</div>
+<div class="sub">Nhập mã farm, tên farm của bạn (hoặc mã khách shop gửi) để xem gói Barn/Silo còn mấy ngày. Trang này chỉ xem, muốn gia hạn bạn nhắn shop nhé.</div>
 <div class="card">
-<label for="q">Tên farm hoặc mã khách</label>
-<input id="q" placeholder="Ví dụ: tên farm trong game">
+<label for="q">Mã farm, tên farm hoặc mã khách</label>
+<input id="q" placeholder="Ví dụ: #ABC123 hoặc tên farm">
 <button type="button" id="search">🔍 Xem số ngày còn lại</button>
 <div class="status" id="msg"></div>
 <div id="result"></div>
@@ -66,6 +66,7 @@ function search(){
           :'<span style="color:var(--ok)">Còn '+left+' ngày</span>';
         return '<div style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px">'
           +'<b>'+escHtml(r.farm||r.customer)+'</b>'+(r.farm&&r.customer?' · '+escHtml(r.customer):'')+'<br>'
+          +(r.farmCode?'Mã farm: <b>'+escHtml(r.farmCode)+'</b><br>':'')
           +escHtml(r.kind)+(r.plan?' · '+escHtml(r.plan):'')
           +'<div class="big">'+big+'</div>'
           +'Bắt đầu '+fmtDate(r.start)+' · Hết hạn <b>'+fmtDate(r.end)+'</b>'

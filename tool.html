@@ -94,6 +94,7 @@ h2{font-size:16px;margin:0 0 10px}
 <div class="grid" style="margin-top:0">
 <div><label for="rCustomer">Tên khách (Zalo)</label><input id="rCustomer" placeholder="Ví dụ: Anh Tuấn"></div>
 <div><label for="rFarm">Tên farm</label><input id="rFarm" placeholder="Tên farm trong game"></div>
+<div><label for="rFarmCode">Mã farm</label><input id="rFarmCode" placeholder="Ví dụ: #ABC123" autocapitalize="characters"></div>
 <div><label for="rKind">Loại</label><select id="rKind"><option>Barn + Silo</option><option>Barn</option><option>Silo</option></select></div>
 <div><label for="rPlan">Gói khách mua</label><select id="rPlan">
 <option value="10">10 ngày</option>
@@ -774,7 +775,7 @@ function rentalBadge(left){
 function renderRentals(){
   var q=normName($('rSearch').value);
   var list=rentals.filter(function(r){
-    return !q||normName(r.customer+' '+r.farm+' '+r.kind).indexOf(q)>=0;
+    return !q||normName(r.customer+' '+r.farm+' '+(r.farmCode||'')+' '+r.kind).indexOf(q)>=0;
   });
   var active=rentals.filter(function(r){var l=daysLeft(r.end);return l!==null&&l>=0;}).length;
   var soon=rentals.filter(function(r){var l=daysLeft(r.end);return l!==null&&l>=0&&l<=3;}).length;
@@ -789,6 +790,7 @@ function renderRentals(){
       +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'
       +'<b>'+escHtml(r.customer||r.farm||'Khách')+'</b><span style="white-space:nowrap">'+rentalBadge(left)+'</span></div>'
       +(r.farm&&r.customer?'Farm: <b>'+escHtml(r.farm)+'</b><br>':'')
+      +(r.farmCode?'Mã farm: <b>'+escHtml(r.farmCode)+'</b><br>':'')
       +escHtml(r.kind)+(r.plan?' · '+escHtml(r.plan):'')+' · '+fmt(r.days)+' ngày<br>'
       +'Bắt đầu '+fmtDate(r.start)+' · Hết hạn <b>'+fmtDate(r.end)+'</b>'
       +(r.note?'<br>Ghi chú: '+escHtml(r.note):'')
@@ -866,13 +868,13 @@ function deleteRental(code){
     msg.textContent='Đang thêm khách…';msg.className='status';
     $('rAdd').disabled=true;
     postApps(c.url,{action:'addRental',password:c.password,customer:customer,farm:farm,
-        kind:$('rKind').value,plan:planText,days:days,start:start.toISOString(),note:$('rNote').value.trim()})
+        kind:$('rKind').value,plan:planText,days:days,start:start.toISOString(),note:$('rNote').value.trim(),farmCode:$('rFarmCode').value.trim()})
       .then(function(res){
         $('rAdd').disabled=false;
         if(res&&res.ok){
           msg.textContent='Đã thêm '+(customer||farm)+', hết hạn '+fmtDate(res.rental.end)+' (còn '+daysLeft(res.rental.end)+' ngày).';
           msg.className='status ok';
-          $('rCustomer').value='';$('rFarm').value='';$('rNote').value='';
+          $('rCustomer').value='';$('rFarm').value='';$('rFarmCode').value='';$('rNote').value='';
           loadRentals();
         }else{msg.textContent=describeError(res);msg.className='status err';}
       })
