@@ -792,12 +792,21 @@ function renderRentals(){
       +escHtml(r.kind)+(r.plan?' · '+escHtml(r.plan):'')+' · '+fmt(r.days)+' ngày<br>'
       +'Bắt đầu '+fmtDate(r.start)+' · Hết hạn <b>'+fmtDate(r.end)+'</b>'
       +(r.note?'<br>Ghi chú: '+escHtml(r.note):'')
-      +'<div class="row"><button type="button" data-extend-rental="'+escHtml(r.code)+'" data-days="10">+10 ngày</button>'
+      +'<div class="row"><button type="button" data-copy-rental="'+escHtml(r.code)+'">🔗 Link khách xem</button>'
+      +'<button type="button" data-extend-rental="'+escHtml(r.code)+'" data-days="10">+10 ngày</button>'
       +'<button type="button" data-extend-rental="'+escHtml(r.code)+'" data-days="30">+30 ngày</button>'
       +'<button type="button" data-delete-rental="'+escHtml(r.code)+'">Xóa</button></div></div>';
   }).join('');
   Array.prototype.forEach.call(document.querySelectorAll('[data-extend-rental]'),function(b){
     b.onclick=function(){extendRental(b.getAttribute('data-extend-rental'),Number(b.getAttribute('data-days')));};
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy-rental]'),function(b){
+    b.onclick=function(){
+      var link='https://haydayshop.github.io/rentals-view.html?ma='+encodeURIComponent(b.getAttribute('data-copy-rental'));
+      var done=function(){$('rentalMsg').textContent='Đã sao chép link khách xem: '+link;$('rentalMsg').className='status ok';};
+      if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(link).then(done,function(){done();});
+      else done();
+    };
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-delete-rental]'),function(b){
     b.onclick=function(){deleteRental(b.getAttribute('data-delete-rental'));};

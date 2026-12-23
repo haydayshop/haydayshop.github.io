@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Hay Day Shop — Xem số ngày Barn / Silo còn lại</title>
+<style>
+:root{--bg:#f4f8ee;--card:#fffef8;--ink:#22331f;--muted:#60745d;--line:#d7e5c8;--green:#3b7d2a;--danger:#b3261e;--ok:#14713c}
+@media (prefers-color-scheme:dark){:root{--bg:#141a13;--card:#1d261c;--ink:#e8f2e2;--muted:#a9bda2;--line:#33452f;--green:#7cc465;--danger:#ff9d94;--ok:#4be38a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 12px 40px}
+.wrap{max-width:560px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 4px}
+input{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+button{border:1px solid var(--green);background:var(--green);color:#fff;border-radius:10px;padding:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;width:100%;margin-top:10px}
+@media (prefers-color-scheme:dark){button{color:#10240c}}
+.status{font-size:13.5px;line-height:1.55;margin-top:10px}
+.status.err{color:var(--danger);font-weight:650}
+.warn{color:var(--danger);font-weight:700}
+.big{font-size:26px;font-weight:800;margin:6px 0}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🏠 Hay Day Shop — Barn / Silo của bạn</h1>
+<div class="sub">Nhập tên farm của bạn (hoặc mã khách shop gửi) để xem gói Barn/Silo còn mấy ngày. Trang này chỉ xem, muốn gia hạn bạn nhắn shop nhé.</div>
+<div class="card">
+<label for="q">Tên farm hoặc mã khách</label>
+<input id="q" placeholder="Ví dụ: tên farm trong game">
+<button type="button" id="search">🔍 Xem số ngày còn lại</button>
+<div class="status" id="msg"></div>
+<div id="result"></div>
+</div>
+</div>
+<script>
+'use strict';
+var APPS_URL='https://script.google.com/macros/s/AKfycbysEY9b4Sd1YPKx47-V-PRkd8IVswO53FZgi84XbJh4cxGrE5UwoBP-bFwshflO7S4-Zw/exec';
+var $=function(id){return document.getElementById(id);};
+function escHtml(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function dateOnly(d){var x=new Date(d);return new Date(x.getFullYear(),x.getMonth(),x.getDate());}
+function daysLeft(endIso){return Math.round((dateOnly(endIso)-dateOnly(new Date()))/86400000);}
+function fmtDate(iso){return new Date(iso).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});}
+function search(){
+  var q=$('q').value.trim();
+  var msg=$('msg');
+  if(q.length<3){msg.textContent='Nhập tên farm hoặc mã khách (ít nhất 3 ký tự) nhé.';msg.className='status err';return;}
+  msg.textContent='Đang tra cứu…';msg.className='status';$('result').innerHTML='';
+  fetch(APPS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'searchRentalPublic',query:q})})
+    .then(function(r){return r.text();})
+    .then(function(text){
+      var res;try{res=JSON.parse(text);}catch(e){throw new Error('Máy chủ trả về dữ liệu lạ.');}
+      if(!res.ok){msg.textContent=res.message||'Chưa tra cứu được, thử lại nhé.';msg.className='status err';return;}
+      var list=res.rentals||[];
+      if(!list.length){msg.textContent='Không thấy farm này trong danh sách. Kiểm tra lại tên farm, hoặc nhắn shop để shop kiểm tra giúp bạn nhé.';msg.className='status err';return;}
+      msg.textContent='';
+      $('result').innerHTML=list.map(function(r){
+        var left=daysLeft(r.end);
+        var big=left<0?'<span class="warn">Đã hết hạn '+(-left)+' ngày</span>'
+          :left===0?'<span class="warn">Hết hạn hôm nay</span>'
+          :'<span style="color:var(--ok)">Còn '+left+' ngày</span>';
+        return '<div style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px">'
+          +'<b>'+escHtml(r.farm||r.customer)+'</b>'+(r.farm&&r.customer?' · '+escHtml(r.customer):'')+'<br>'
+          +escHtml(r.kind)+(r.plan?' · '+escHtml(r.plan):'')
+          +'<div class="big">'+big+'</div>'
+          +'Bắt đầu '+fmtDate(r.start)+' · Hết hạn <b>'+fmtDate(r.end)+'</b>'
+          +(left<=3?'<div class="hint">Sắp hết hạn rồi, bạn nhắn shop để gia hạn tiếp nhé.</div>':'')
+          +'</div>';
+      }).join('');
+    })
+    .catch(function(e){msg.textContent='Không gọi được máy chủ: '+(e&&e.message?e.message:e)+'. Kiểm tra mạng rồi thử lại nhé.';msg.className='status err';});
+}
+$('search').onclick=search;
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter')search();});
+var params=new URLSearchParams(location.search);
+var preset=params.get('ma')||params.get('farm')||params.get('q')||'';
+if(preset){$('q').value=preset;search();}
+</script>
+</body>
+</html>

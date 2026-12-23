@@ -49,6 +49,7 @@ function doPost(e) {
     catch (err) { return json_({ ok: false, error: 'invalid', message: 'Dữ liệu gửi lên không phải JSON hợp lệ.' }); }
 
     if (body.action === 'createOrder') return createOrder_(body);
+    if (body.action === 'searchRentalPublic') return searchRentalPublic_(body);
     var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
     if (!expected) {
       return json_({ ok: false, error: 'server_not_configured',
@@ -414,4 +415,35 @@ function deleteRental_(body) {
     }
     return json_({ ok: false, error: 'not_found', message: 'Không thấy khách ' + code });
   } finally { lock.releaseLock(); }
+}
+
+/* ===== Khách chỉ xem số ngày còn lại (không cần mật khẩu, không sửa được) =====
+ * Chỉ trả khách khớp mã BS... hoặc tên farm/tên khách gõ gần đúng,
+ * không trả ghi chú nội bộ. */
+function publicRental_(v) {
+  var r = rentalRow_(v);
+  return { customer: r.customer, farm: r.farm, kind: r.kind, plan: r.plan,
+    start: r.start, days: r.days, end: r.end };
+}
+function normText_(s) {
+  return String(s || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+}
+function searchRentalPublic_(body) {
+  var q = String(body.query || '').trim();
+  if (q.length < 3) return json_({ ok: false, error: 'invalid', message: 'Nhập mã khách hoặc tên farm (ít nhất 3 ký tự).' });
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = getRentalsSheet_(ss);
+  var values = sh.getDataRange().getValues();
+  var nq = normText_(q), out = [];
+  for (var r = 1; r < values.length && out.length < 20; r++) {
+    var code = String(values[r][0] || '');
+    if (!code) continue;
+    if (code.toUpperCase() === q.toUpperCase() ||
+        normText_(values[r][1]).indexOf(nq) >= 0 ||
+        normText_(values[r][2]).indexOf(nq) >= 0) {
+      out.push(publicRental_(values[r]));
+    }
+  }
+  return json_({ ok: true, rentals: out });
 }
