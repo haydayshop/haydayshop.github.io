@@ -48,7 +48,7 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Bản 4.41 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.42 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
 <div class="card">
 <label for="item">Món hàng</label>
@@ -87,6 +87,31 @@ h2{font-size:16px;margin:0 0 10px}
 <div class="status" id="ordersMsg"></div>
 <div id="ordersList"><div class="hint">Đang tải đơn hàng…</div></div>
 <div class="hint">Khách bấm Tạo mã nạp trên web là đơn hiện ở đây, tool tự kiểm tra mỗi 30 giây. Bật thông báo thì có đơn mới máy sẽ báo + kêu. Giao xong bấm Đã giao — trừ kho ngay trong đơn.</div>
+</div>
+
+<div class="card">
+<h2 style="margin:0 0 8px;font-size:19px">🏠 Khách Barn / Silo còn mấy ngày <span id="rentalCount"></span></h2>
+<div class="grid" style="margin-top:0">
+<div><label for="rCustomer">Tên khách (Zalo)</label><input id="rCustomer" placeholder="Ví dụ: Anh Tuấn"></div>
+<div><label for="rFarm">Tên farm</label><input id="rFarm" placeholder="Tên farm trong game"></div>
+<div><label for="rKind">Loại</label><select id="rKind"><option>Barn + Silo</option><option>Barn</option><option>Silo</option></select></div>
+<div><label for="rPlan">Gói khách mua</label><select id="rPlan">
+<option value="10">10 ngày</option>
+<option value="30" selected>1 tháng (30 ngày)</option>
+<option value="60">2 tháng (60 ngày)</option>
+<option value="90">3 tháng (90 ngày)</option>
+<option value="custom">Số ngày khác…</option>
+</select></div>
+<div id="rDaysWrap" style="display:none"><label for="rDays">Số ngày</label><input id="rDays" inputmode="numeric" placeholder="Ví dụ: 15"></div>
+<div><label for="rStart">Ngày bắt đầu</label><input id="rStart" type="date"></div>
+</div>
+<div style="margin-top:10px"><label for="rNote">Ghi chú (không bắt buộc)</label><input id="rNote" placeholder="Ví dụ: cố định 1 farm / 1 ngày 2 farm"></div>
+<button type="button" class="primary" id="rAdd">➕ Thêm khách Barn / Silo</button>
+<div class="status" id="rentalMsg"></div>
+<div style="margin-top:12px"><label for="rSearch">Tìm khách / farm</label><input id="rSearch" placeholder="Gõ tên khách hoặc tên farm…"></div>
+<div class="row"><button type="button" id="rRefresh">↻ Tải lại danh sách</button></div>
+<div id="rentalsList" style="margin-top:8px"><div class="hint">Đang tải danh sách khách…</div></div>
+<div class="hint">Danh sách lưu chung trong Google Sheet (tab KhachBarnSilo) nên máy Hậu, máy Quân và APK đều xem cùng một danh sách. Khách sắp hết hạn xếp lên đầu. Gia hạn thì bấm +10 ngày hoặc +30 ngày ngay trong thẻ khách.</div>
 </div>
 
 <div class="card">
@@ -726,6 +751,127 @@ $('notifyBtn').onclick=function(){
     if(p==='granted')beep();
   });
 };
+
+/* ===== Khách Barn / Silo còn mấy ngày ===== */
+var rentals=[];
+function dateOnly(d){var x=new Date(d);return new Date(x.getFullYear(),x.getMonth(),x.getDate());}
+function daysLeft(endIso){
+  if(!endIso)return null;
+  return Math.round((dateOnly(endIso)-dateOnly(new Date()))/86400000);
+}
+function fmtDate(iso){
+  if(!iso)return '—';
+  var d=new Date(iso);
+  return d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
+}
+function rentalBadge(left){
+  if(left===null)return '<span class="warn">Chưa rõ hạn</span>';
+  if(left<0)return '<span class="warn">Đã hết hạn '+fmt(-left)+' ngày</span>';
+  if(left===0)return '<span class="warn">Hết hạn hôm nay</span>';
+  if(left<=3)return '<span class="warn">Còn '+fmt(left)+' ngày</span>';
+  return '<b style="color:var(--ok)">Còn '+fmt(left)+' ngày</b>';
+}
+function renderRentals(){
+  var q=normName($('rSearch').value);
+  var list=rentals.filter(function(r){
+    return !q||normName(r.customer+' '+r.farm+' '+r.kind).indexOf(q)>=0;
+  });
+  var active=rentals.filter(function(r){var l=daysLeft(r.end);return l!==null&&l>=0;}).length;
+  var soon=rentals.filter(function(r){var l=daysLeft(r.end);return l!==null&&l>=0&&l<=3;}).length;
+  $('rentalCount').textContent=rentals.length?('('+active+' đang còn hạn'+(soon?', '+soon+' sắp hết':'')+')'):'';
+  if(!list.length){
+    $('rentalsList').innerHTML='<div class="hint">'+(rentals.length?'Không thấy khách nào khớp ô tìm kiếm.':'Chưa có khách Barn/Silo nào. Thêm khách ở form trên nhé.')+'</div>';
+    return;
+  }
+  $('rentalsList').innerHTML=list.map(function(r){
+    var left=daysLeft(r.end);
+    return '<div style="border:1px solid var(--line,#ddd);border-radius:12px;padding:12px;margin:10px 0">'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'
+      +'<b>'+escHtml(r.customer||r.farm||'Khách')+'</b><span style="white-space:nowrap">'+rentalBadge(left)+'</span></div>'
+      +(r.farm&&r.customer?'Farm: <b>'+escHtml(r.farm)+'</b><br>':'')
+      +escHtml(r.kind)+(r.plan?' · '+escHtml(r.plan):'')+' · '+fmt(r.days)+' ngày<br>'
+      +'Bắt đầu '+fmtDate(r.start)+' · Hết hạn <b>'+fmtDate(r.end)+'</b>'
+      +(r.note?'<br>Ghi chú: '+escHtml(r.note):'')
+      +'<div class="row"><button type="button" data-extend-rental="'+escHtml(r.code)+'" data-days="10">+10 ngày</button>'
+      +'<button type="button" data-extend-rental="'+escHtml(r.code)+'" data-days="30">+30 ngày</button>'
+      +'<button type="button" data-delete-rental="'+escHtml(r.code)+'">Xóa</button></div></div>';
+  }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-extend-rental]'),function(b){
+    b.onclick=function(){extendRental(b.getAttribute('data-extend-rental'),Number(b.getAttribute('data-days')));};
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-delete-rental]'),function(b){
+    b.onclick=function(){deleteRental(b.getAttribute('data-delete-rental'));};
+  });
+}
+function loadRentals(){
+  var c=connInfo();
+  if(c.error){$('rentalsList').innerHTML='<div class="hint">Nhập URL + mật khẩu quản trị ở mục Cài đặt kết nối bên dưới để xem khách Barn/Silo.</div>';return;}
+  postApps(c.url,{action:'listRentals',password:c.password})
+    .then(function(res){
+      if(!res||!res.ok){$('rentalMsg').textContent=describeError(res);$('rentalMsg').className='status err';return;}
+      rentals=res.rentals||[];renderRentals();
+    })
+    .catch(function(e){$('rentalMsg').textContent='Không tải được danh sách khách: '+(e&&e.message?e.message:e);$('rentalMsg').className='status err';});
+}
+function extendRental(code,days){
+  var c=connInfo();var msg=$('rentalMsg');
+  if(c.error){msg.textContent=c.error;msg.className='status err';return;}
+  msg.textContent='Đang gia hạn thêm '+days+' ngày…';msg.className='status';
+  postApps(c.url,{action:'extendRental',password:c.password,code:code,days:days})
+    .then(function(res){
+      if(res&&res.ok){msg.textContent='Đã gia hạn, hạn mới '+fmtDate(res.rental.end)+'.';msg.className='status ok';loadRentals();}
+      else{msg.textContent=describeError(res);msg.className='status err';}
+    })
+    .catch(function(e){msg.textContent='Không gọi được máy chủ: '+(e&&e.message?e.message:e);msg.className='status err';});
+}
+function deleteRental(code){
+  var r=null;rentals.forEach(function(x){if(x.code===code)r=x;});
+  if(!window.confirm('Xóa khách '+(r?(r.customer||r.farm):code)+' khỏi danh sách Barn/Silo?'))return;
+  var c=connInfo();var msg=$('rentalMsg');
+  if(c.error){msg.textContent=c.error;msg.className='status err';return;}
+  postApps(c.url,{action:'deleteRental',password:c.password,code:code})
+    .then(function(res){
+      if(res&&res.ok){msg.textContent='Đã xóa khách khỏi danh sách.';msg.className='status ok';loadRentals();}
+      else{msg.textContent=describeError(res);msg.className='status err';}
+    })
+    .catch(function(e){msg.textContent='Không gọi được máy chủ: '+(e&&e.message?e.message:e);msg.className='status err';});
+}
+(function initRentalForm(){
+  var today=new Date();
+  var iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  $('rStart').value=iso;
+  $('rPlan').onchange=function(){$('rDaysWrap').style.display=$('rPlan').value==='custom'?'block':'none';};
+  $('rSearch').addEventListener('input',renderRentals);
+  $('rRefresh').onclick=loadRentals;
+  $('rAdd').onclick=function(){
+    var c=connInfo();var msg=$('rentalMsg');
+    if(c.error){msg.textContent=c.error;msg.className='status err';$('settings').open=true;return;}
+    var customer=$('rCustomer').value.trim(),farm=$('rFarm').value.trim();
+    if(!customer&&!farm){msg.textContent='Nhập tên khách hoặc tên farm trước nhé.';msg.className='status err';return;}
+    var planSel=$('rPlan');
+    var days=planSel.value==='custom'?num($('rDays').value):Number(planSel.value);
+    if(!days||days<=0||!Number.isInteger(days)){msg.textContent='Số ngày phải là số nguyên lớn hơn 0.';msg.className='status err';return;}
+    var planText=planSel.value==='custom'?(days+' ngày'):planSel.options[planSel.selectedIndex].text;
+    var startVal=$('rStart').value;
+    var start=startVal?new Date(startVal+'T00:00:00'):new Date();
+    msg.textContent='Đang thêm khách…';msg.className='status';
+    $('rAdd').disabled=true;
+    postApps(c.url,{action:'addRental',password:c.password,customer:customer,farm:farm,
+        kind:$('rKind').value,plan:planText,days:days,start:start.toISOString(),note:$('rNote').value.trim()})
+      .then(function(res){
+        $('rAdd').disabled=false;
+        if(res&&res.ok){
+          msg.textContent='Đã thêm '+(customer||farm)+', hết hạn '+fmtDate(res.rental.end)+' (còn '+daysLeft(res.rental.end)+' ngày).';
+          msg.className='status ok';
+          $('rCustomer').value='';$('rFarm').value='';$('rNote').value='';
+          loadRentals();
+        }else{msg.textContent=describeError(res);msg.className='status err';}
+      })
+      .catch(function(e){$('rAdd').disabled=false;msg.textContent='Không gọi được máy chủ: '+(e&&e.message?e.message:e);msg.className='status err';});
+  };
+})();
+loadRentals();setInterval(loadRentals,60000);
+
 loadOrders(false);setInterval(function(){loadOrders(true);},30000);
 refreshWebStatus();setInterval(refreshWebStatus,60000);
 }

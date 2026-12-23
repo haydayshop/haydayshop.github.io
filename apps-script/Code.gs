@@ -64,6 +64,10 @@ function doPost(e) {
     if (body.action === 'listOrders') return listOrders_(body);
     if (body.action === 'completeOrder') return completeOrder_(body);
     if (body.action === 'cancelOrder') return cancelOrder_(body);
+    if (body.action === 'listRentals') return listRentals_(body);
+    if (body.action === 'addRental') return addRental_(body);
+    if (body.action === 'extendRental') return extendRental_(body);
+    if (body.action === 'deleteRental') return deleteRental_(body);
     return json_({ ok: false, error: 'invalid', message: 'action không hợp lệ (chỉ nhận ping hoặc deliver).' });
   } catch (err) {
     return json_({ ok: false, error: 'server_error', message: 'Lỗi máy chủ: ' + err.message });
@@ -315,3 +319,99 @@ function setOrderStatus_(body, status) {
 }
 function completeOrder_(body) { return setOrderStatus_(body, 'Đã giao'); }
 function cancelOrder_(body) { return setOrderStatus_(body, 'Đã hủy'); }
+
+/* ===== Khách mua Barn/Silo theo ngày (tab KhachBarnSilo) =====
+ * Cột: Ma, Khach, Farm, Loai, Goi, NgayBatDau, SoNgay, NgayHetHan, GhiChu
+ * NgayHetHan = NgayBatDau + SoNgay (ngày cuối còn dùng được là ngày trước đó,
+ * tool tính số ngày còn lại theo ngày hết hạn này). */
+function getRentalsSheet_(ss) {
+  var sh = ss.getSheetByName('KhachBarnSilo');
+  if (!sh) {
+    sh = ss.insertSheet('KhachBarnSilo');
+    sh.getRange('A1:I1').setValues([['Ma','Khach','Farm','Loai','Goi','NgayBatDau','SoNgay','NgayHetHan','GhiChu']]);
+  }
+  return sh;
+}
+function rentalRow_(v) {
+  return { code: String(v[0] || ''), customer: String(v[1] || ''), farm: String(v[2] || ''),
+    kind: String(v[3] || ''), plan: String(v[4] || ''),
+    start: v[5] ? new Date(v[5]).toISOString() : '', days: Number(v[6] || 0),
+    end: v[7] ? new Date(v[7]).toISOString() : '', note: String(v[8] || '') };
+}
+function listRentals_(body) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = getRentalsSheet_(ss);
+  var values = sh.getDataRange().getValues();
+  var out = [];
+  for (var r = 1; r < values.length; r++) {
+    if (!String(values[r][0] || '').trim()) continue;
+    out.push(rentalRow_(values[r]));
+  }
+  out.sort(function (a, b) { return String(a.end).localeCompare(String(b.end)); });
+  return json_({ ok: true, rentals: out });
+}
+function addRental_(body) {
+  var customer = String(body.customer || '').trim().slice(0, 100);
+  var farm = String(body.farm || '').trim().slice(0, 160);
+  var kind = String(body.kind || '').trim();
+  var plan = String(body.plan || '').trim().slice(0, 80);
+  var days = Number(body.days);
+  var start = body.start ? new Date(body.start) : new Date();
+  if (!customer && !farm) return json_({ ok: false, error: 'invalid', message: 'Nhập tên khách hoặc tên farm.' });
+  if (['Barn', 'Silo', 'Barn + Silo'].indexOf(kind) < 0) return json_({ ok: false, error: 'invalid', message: 'Loại phải là Barn, Silo hoặc Barn + Silo.' });
+  if (!isFinite(days) || Math.floor(days) !== days || days <= 0 || days > 3650) return json_({ ok: false, error: 'invalid', message: 'Số ngày không hợp lệ.' });
+  if (isNaN(start)) return json_({ ok: false, error: 'invalid', message: 'Ngày bắt đầu không hợp lệ.' });
+  var end = new Date(start.getTime() + days * 86400000);
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = getRentalsSheet_(ss);
+    var code = 'BS' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyMMddHHmmss') +
+      Math.floor(Math.random() * 90 + 10);
+    sh.appendRow([code, customer, farm, kind, plan, start, days, end, String(body.note || '').slice(0, 500)]);
+    SpreadsheetApp.flush();
+    return json_({ ok: true, rental: rentalRow_([code, customer, farm, kind, plan, start, days, end, String(body.note || '')]) });
+  } finally { lock.releaseLock(); }
+}
+function extendRental_(body) {
+  var code = String(body.code || '').trim();
+  var add = Number(body.days);
+  if (!isFinite(add) || Math.floor(add) !== add || add === 0 || Math.abs(add) > 3650) {
+    return json_({ ok: false, error: 'invalid', message: 'Số ngày gia hạn không hợp lệ.' });
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = getRentalsSheet_(ss);
+    var values = sh.getDataRange().getValues();
+    for (var r = 1; r < values.length; r++) {
+      if (String(values[r][0]) !== code) continue;
+      var days = Number(values[r][6] || 0) + add;
+      if (days <= 0) return json_({ ok: false, error: 'invalid', message: 'Tổng số ngày phải lớn hơn 0.' });
+      var start = new Date(values[r][5]);
+      var end = new Date(start.getTime() + days * 86400000);
+      sh.getRange(r + 1, 7, 1, 2).setValues([[days, end]]);
+      SpreadsheetApp.flush();
+      values[r][6] = days; values[r][7] = end;
+      return json_({ ok: true, rental: rentalRow_(values[r]) });
+    }
+    return json_({ ok: false, error: 'not_found', message: 'Không thấy khách ' + code });
+  } finally { lock.releaseLock(); }
+}
+function deleteRental_(body) {
+  var code = String(body.code || '').trim();
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = getRentalsSheet_(ss);
+    var values = sh.getDataRange().getValues();
+    for (var r = 1; r < values.length; r++) {
+      if (String(values[r][0]) === code) {
+        sh.deleteRow(r + 1);
+        SpreadsheetApp.flush();
+        return json_({ ok: true, code: code });
+      }
+    }
+    return json_({ ok: false, error: 'not_found', message: 'Không thấy khách ' + code });
+  } finally { lock.releaseLock(); }
+}
