@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Khách Barn / Silo — Hay Day Shop</title>
+<style>
+:root{--bg:#f4f8ee;--card:#fffef8;--ink:#22331f;--muted:#60745d;--line:#d7e5c8;--green:#3b7d2a;--green-dark:#2c5f1f;--accent-bg:#fff3ce;--accent-line:#eed58d;--danger:#b3261e;--ok:#14713c}
+@media (prefers-color-scheme:dark){:root{--bg:#141a13;--card:#1d261c;--ink:#e8f2e2;--muted:#a9bda2;--line:#33452f;--green:#7cc465;--green-dark:#a5dd8f;--accent-bg:#3a341c;--accent-line:#6b5f2c;--danger:#ff9d94;--ok:#4be38a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 12px 40px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 4px}
+select,input,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+textarea{font-size:14px;min-height:88px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sheet{margin-top:10px;padding:10px;border:1px solid var(--accent-line);background:var(--accent-bg);border-radius:10px;font-size:13.5px;line-height:1.55}
+button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--green);border-color:var(--green);color:#fff;width:100%;margin-top:12px;padding:13px;font-size:15px}
+@media (prefers-color-scheme:dark){.primary{color:#10240c}}
+.deliver{background:var(--green-dark);border-color:var(--green-dark);color:#fff;width:100%;margin-top:10px;padding:14px;font-size:16px}
+@media (prefers-color-scheme:dark){.deliver{color:#10240c}}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mini{border:1px solid var(--line);border-radius:12px;padding:10px}
+.mini .k{font-size:11.5px;color:var(--muted);font-weight:700}
+.mini .v{font-size:18px;font-weight:800;margin-top:3px;line-height:1.3}
+.mini .d{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.warn{color:var(--danger);font-weight:700}
+.line{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+.line button{padding:5px 10px;font-size:12.5px}
+.total{display:flex;justify-content:space-between;font-weight:800;font-size:16px;padding:11px 0 2px}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{flex:1}
+.status{font-size:13.5px;line-height:1.55;margin-top:10px;white-space:pre-wrap}
+.status.ok{color:var(--ok);font-weight:650}
+.status.err{color:var(--danger);font-weight:650}
+details summary{font-weight:800;cursor:pointer;font-size:15px}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:8px}
+h2{font-size:16px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🏠 Khách Barn / Silo</h1>
+<div class="sub">Bản 1.0 · Xem khách mua Barn/Silo còn mấy ngày, thêm khách, gia hạn +10/+30 ngày. Danh sách lưu chung trong Google Sheet với tool Hay Day Shop.</div>
+<div class="card">
+<h2 style="margin:0 0 8px;font-size:19px">🏠 Khách Barn / Silo còn mấy ngày <span id="rentalCount"></span></h2>
+<div class="grid" style="margin-top:0">
+<div><label for="rCustomer">Tên khách (Zalo)</label><input id="rCustomer" placeholder="Ví dụ: Anh Tuấn"></div>
+<div><label for="rFarm">Tên farm</label><input id="rFarm" placeholder="Tên farm trong game"></div>
+<div><label for="rKind">Loại</label><select id="rKind"><option>Barn + Silo</option><option>Barn</option><option>Silo</option></select></div>
+<div><label for="rPlan">Gói khách mua</label><select id="rPlan">
+<option value="10">10 ngày</option>
+<option value="30" selected>1 tháng (30 ngày)</option>
+<option value="60">2 tháng (60 ngày)</option>
+<option value="90">3 tháng (90 ngày)</option>
+<option value="custom">Số ngày khác…</option>
+</select></div>
+<div id="rDaysWrap" style="display:none"><label for="rDays">Số ngày</label><input id="rDays" inputmode="numeric" placeholder="Ví dụ: 15"></div>
+<div><label for="rStart">Ngày bắt đầu</label><input id="rStart" type="date"></div>
+</div>
+<div style="margin-top:10px"><label for="rNote">Ghi chú (không bắt buộc)</label><input id="rNote" placeholder="Ví dụ: cố định 1 farm / 1 ngày 2 farm"></div>
+<button type="button" class="primary" id="rAdd">➕ Thêm khách Barn / Silo</button>
+<div class="status" id="rentalMsg"></div>
+<div style="margin-top:12px"><label for="rSearch">Tìm khách / farm</label><input id="rSearch" placeholder="Gõ tên khách hoặc tên farm…"></div>
+<div class="row"><button type="button" id="rRefresh">↻ Tải lại danh sách</button></div>
+<div id="rentalsList" style="margin-top:8px"><div class="hint">Đang tải danh sách khách…</div></div>
+<div class="hint">Danh sách lưu chung trong Google Sheet (tab KhachBarnSilo) nên máy Hậu, máy Quân và APK đều xem cùng một danh sách. Khách sắp hết hạn xếp lên đầu. Gia hạn thì bấm +10 ngày hoặc +30 ngày ngay trong thẻ khách.</div>
+</div>
+<div class="card">
+<details id="settings">
+<summary>⚙ ⚙ Cài đặt kết nối (Apps Script)</summary>
+<div style="margin-top:12px">
+<label for="appsUrl">URL Google Apps Script Web App</label>
+<input id="appsUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+</div>
+<div style="margin-top:10px">
+<label for="adminPw">Mật khẩu quản trị</label>
+<input id="adminPw" type="password" placeholder="Mật khẩu đã đặt trong Apps Script" autocomplete="current-password">
+<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:400"><input id="rememberPw" type="checkbox" checked style="width:auto"> Lưu mật khẩu trên máy này</label>
+</div>
+<div class="row"><button type="button" id="ping">Kiểm tra kết nối</button></div>
+<div class="status" id="connStatus"></div>
+<div class="hint">URL và mật khẩu được lưu trên máy này để khỏi nhập lại. Chỉ lưu trên máy của bạn, không lưu vào web hay repo, gửi link tool cho người khác họ cũng không có mật khẩu của bạn. Bỏ tick “Lưu mật khẩu trên máy này” để xóa mật khẩu đã lưu.</div>
+</details>
+</div>
+</div>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var fmt=function(n){return new Intl.NumberFormat('vi-VN').format(Math.round(n));};
+function num(v){var s=String(v==null?'':v).replace(/[^\d.,]/g,'').replace(/\./g,'').replace(',','.');var n=parseFloat(s);return isNaN(n)?0:n;}
+function normName(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function escHtml(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var LS_KEY='hayday-tool-v1',SS_PW='hayday-tool-pw';
+try{var st=JSON.parse(localStorage.getItem(LS_KEY)||'{}');if(st.appsUrl)$('appsUrl').value=st.appsUrl;}catch(e){}
+$('appsUrl').addEventListener('input',function(e){
+  try{var st2=JSON.parse(localStorage.getItem(LS_KEY)||'{}');st2.appsUrl=e.target.value.trim();localStorage.setItem(LS_KEY,JSON.stringify(st2));}catch(err){}
+});
+try{
+  var savedPw=localStorage.getItem(SS_PW);
+  if(savedPw===null){savedPw=sessionStorage.getItem(SS_PW)||'';if(savedPw)localStorage.setItem(SS_PW,savedPw);}
+  $('adminPw').value=savedPw||'';
+  $('rememberPw').checked=localStorage.getItem(SS_PW+'-remember')!=='0';
+}catch(e){}
+function persistPw(){
+  try{
+    if($('rememberPw').checked){localStorage.setItem(SS_PW,$('adminPw').value);localStorage.setItem(SS_PW+'-remember','1');}
+    else{localStorage.removeItem(SS_PW);localStorage.setItem(SS_PW+'-remember','0');}
+    sessionStorage.setItem(SS_PW,$('adminPw').value);
+  }catch(err){}
+}
+$('adminPw').addEventListener('input',persistPw);
+$('rememberPw').addEventListener('change',persistPw);
+function connInfo(){
+  var url=($('appsUrl').value||'').trim(),pw=$('adminPw').value||'';
+  if(!url)return{error:'Chưa dán URL Apps Script. Mở mục Cài đặt kết nối ở dưới và dán URL vào.'};
+  if(!/^https:\/\/script\.google\.com\//.test(url))return{error:'URL chưa đúng dạng https://script.google.com/macros/s/…/exec'};
+  if(!pw)return{error:'Chưa nhập mật khẩu quản trị trong mục Cài đặt kết nối.'};
+  return{url:url,password:pw};
+}
+function postApps(url,payload){
+  return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+    .then(function(r){return r.text();})
+    .then(function(text){
+      try{return JSON.parse(text);}
+      catch(e){throw new Error('Máy chủ trả về dữ liệu lạ, không đọc được.');}
+    });
+}
+function describeError(res){
+  var map={unauthorized:'Sai mật khẩu quản trị.',server_not_configured:'Apps Script chưa đặt mật khẩu ADMIN_PASSWORD.'};
+  return (res&&res.message)||map[res&&res.error]||'Có lỗi, thử lại nhé.';
+}
+function setConn(msg,kind){var el=$('connStatus');el.textContent=msg||'';el.className='status'+(kind?' '+kind:'');}
+$('ping').onclick=function(){
+  var c=connInfo();
+  if(c.error){setConn(c.error,'err');$('settings').open=true;return;}
+  setConn('Đang kiểm tra kết nối…');
+  postApps(c.url,{action:'ping',password:c.password})
+    .then(function(res){
+      if(res&&res.ok){setConn('Kết nối tốt, mật khẩu đúng.','ok');loadRentals();}
+      else setConn(describeError(res),'err');
+    })
+    .catch(function(e){setConn('Không gọi được Apps Script: '+(e&&e.message?e.message:e),'err');});
+};
+
+</script>
+</body>
+</html>
