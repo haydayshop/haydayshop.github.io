@@ -711,11 +711,12 @@ function loadOrders(announce){
           +(o.farm?'Farm: <b>'+escHtml(o.farm)+'</b><br>':'')
           +escHtml(o.detail)+'<br>Tổng: <b>'+fmt(o.total)+'đ</b>'
           +(o.note?'<br>Ghi chú: '+escHtml(o.note):'')
-          +'<div class="row"><button type="button" data-deliver-order="'+escHtml(o.code)+'">✅ Đã giao — trừ kho</button>'
+          +'<div class="row"><button type="button" data-deliver-order="'+escHtml(o.code)+'" data-method="follow">✅ Đã giao · Theo dõi</button>'
+          +'<button type="button" data-deliver-order="'+escHtml(o.code)+'" data-method="friend">✅ Đã giao · Kết bạn</button>'
           +'<button type="button" data-cancel-order="'+escHtml(o.code)+'">Hủy đơn</button></div></div>';
       }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('[data-deliver-order]'),function(b){
-        b.onclick=function(){deliverOrder(b.getAttribute('data-deliver-order'),orders);};
+        b.onclick=function(){deliverOrder(b.getAttribute('data-deliver-order'),orders,b.getAttribute('data-method'));};
       });
       Array.prototype.forEach.call(document.querySelectorAll('[data-cancel-order]'),function(b){
         b.onclick=function(){
@@ -727,16 +728,16 @@ function loadOrders(announce){
     })
     .catch(function(e){msg.textContent='Không tải được đơn: '+(e&&e.message?e.message:e);msg.className='status err';});
 }
-function deliverOrder(code,orders){
+function deliverOrder(code,orders,method){
   var c=connInfo();var msg=$('ordersMsg');
   var order=null;orders.forEach(function(o){if(o.code===code)order=o;});
   if(!order)return;
-  if(!window.confirm('Đã giao đơn '+code+' cho khách rồi? Bấm OK để trừ kho và đóng đơn.'))return;
+  if(!window.confirm('Đã giao đơn '+code+' bằng '+(method==='friend'?'kết bạn':'theo dõi')+' rồi? Bấm OK để trừ kho, đóng đơn và báo khách kiểm tra '+(method==='friend'?'kết bạn':'theo dõi')+'.'))return;
   msg.textContent='Đang trừ kho đơn '+code+'…';msg.className='status';
   postApps(c.url,{action:'deliver',password:c.password,orderId:code,lines:order.lines})
     .then(function(res){
       if(res&&res.ok){
-        return postApps(c.url,{action:'completeOrder',password:c.password,code:code})
+        return postApps(c.url,{action:'completeOrder',password:c.password,code:code,method:method})
           .then(function(){msg.textContent='Đã giao + trừ kho xong đơn '+code+'.';msg.className='status ok';loadOrders(false);loadSheet();});
       }
       msg.textContent=describeError(res);msg.className='status err';

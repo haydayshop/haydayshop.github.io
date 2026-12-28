@@ -313,6 +313,11 @@ function setOrderStatus_(body, status) {
   for (var r = 1; r < values.length; r++) {
     if (String(values[r][0]) === code) {
       sh.getRange(r + 1, 8).setValue(status);
+      if (body.method === 'friend' || body.method === 'follow') {
+        var tag = body.method === 'friend' ? '[Kết bạn] ' : '[Theo dõi] ';
+        var oldNote = String(values[r][4] || '').replace(/^\[(Kết bạn|Theo dõi)\]\s*/, '');
+        sh.getRange(r + 1, 5).setValue(tag + oldNote);
+      }
       return json_({ ok: true, code: code, status: status });
     }
   }
