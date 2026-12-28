@@ -48,9 +48,9 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Bản 4.43 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.56 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
-<div class="card">
+<div class="card" style="display:none">
 <label for="item">Món hàng</label>
 <select id="item"></select>
 <div class="sheet" id="sheetInfo">Đang lấy giá và tồn kho từ Google Sheet…</div>
@@ -72,7 +72,7 @@ h2{font-size:16px;margin:0 0 10px}
 
 <div class="card">
 <h2>Phiếu tính</h2>
-<div id="lines"><div class="hint">Chưa có món nào. Thêm món ở trên để lập phiếu gửi khách và trừ kho khi đã giao.</div></div>
+<div id="lines"><div class="hint">Chưa có món nào. Dán đơn của khách vào ô bên dưới để lập phiếu và trừ kho khi đã giao.</div></div>
 <div class="total" id="totalRow" style="display:none"><span>Tổng phiếu tính</span><span id="totalValue"></span></div>
 <div style="margin-top:10px"><label for="summary">Phiếu tính để gửi khách</label><textarea id="summary" placeholder="Thêm món vào phiếu, nội dung gửi khách sẽ hiện ở đây. Hoặc dán / tự nhập nội dung của bạn vào ô này."></textarea></div>
 <div class="row"><button type="button" id="parseOrder">📋 Đọc nội dung đã dán — lập phiếu tất cả</button></div>
@@ -392,7 +392,7 @@ function renderLines(){
   var wrap=$('lines');wrap.innerHTML='';
   var total=0,summary=[];
   if(!state.lines.length){
-    wrap.innerHTML='<div class="hint">Chưa có món nào. Thêm món ở trên để lập phiếu gửi khách và trừ kho khi đã giao.</div>';
+    wrap.innerHTML='<div class="hint">Chưa có món nào. Dán đơn của khách vào ô bên dưới để lập phiếu và trừ kho khi đã giao.</div>';
   }
   state.lines.forEach(function(l,i){
     var amt=l.buy*l.price*(1-(l.disc||0)/100);total+=amt;
