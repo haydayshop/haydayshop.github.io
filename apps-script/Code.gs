@@ -366,7 +366,7 @@ function addRental_(body) {
   var days = Number(body.days);
   var start = body.start ? new Date(body.start) : new Date();
   if (!customer && !farm) return json_({ ok: false, error: 'invalid', message: 'Nhập tên khách hoặc tên farm.' });
-  if (['Barn', 'Silo', 'Barn + Silo'].indexOf(kind) < 0) return json_({ ok: false, error: 'invalid', message: 'Loại phải là Barn, Silo hoặc Barn + Silo.' });
+  if (['Barn', 'Silo', 'Barn + Silo', 'Mở Đất', 'Barn + Silo + Mở Đất'].indexOf(kind) < 0) return json_({ ok: false, error: 'invalid', message: 'Loại phải là Barn, Silo, Barn + Silo, Mở Đất hoặc Barn + Silo + Mở Đất.' });
   if (!isFinite(days) || Math.floor(days) !== days || days <= 0 || days > 3650) return json_({ ok: false, error: 'invalid', message: 'Số ngày không hợp lệ.' });
   if (isNaN(start)) return json_({ ok: false, error: 'invalid', message: 'Ngày bắt đầu không hợp lệ.' });
   var end = new Date(start.getTime() + days * 86400000);

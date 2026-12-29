@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><script>if(!/[?&]v=11/.test(location.search))location.replace(location.pathname+"?v=11");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Khách Barn / Silo — Hay Day Shop</title>
+<title>Khách Barn / Silo / Mở Đất — Hay Day Shop</title>
 <style>
 :root{--bg:#f4f8ee;--card:#fffef8;--ink:#22331f;--muted:#60745d;--line:#d7e5c8;--green:#3b7d2a;--green-dark:#2c5f1f;--accent-bg:#fff3ce;--accent-line:#eed58d;--danger:#b3261e;--ok:#14713c}
 @media (prefers-color-scheme:dark){:root{--bg:#141a13;--card:#1d261c;--ink:#e8f2e2;--muted:#a9bda2;--line:#33452f;--green:#7cc465;--green-dark:#a5dd8f;--accent-bg:#3a341c;--accent-line:#6b5f2c;--danger:#ff9d94;--ok:#4be38a}}
@@ -47,15 +47,15 @@ h2{font-size:16px;margin:0 0 10px}
 </head>
 <body>
 <div class="wrap">
-<h1>🏠 Khách Barn / Silo</h1>
-<div class="sub">Bản 1.0 · Xem khách mua Barn/Silo còn mấy ngày, thêm khách, gia hạn +10/+30 ngày. Danh sách lưu chung trong Google Sheet với tool Hay Day Shop.</div>
+<h1>🏠 Khách Barn / Silo / Mở Đất</h1>
+<div class="sub">Bản 1.1 · Xem khách mua Barn/Silo/Mở Đất còn mấy ngày, thêm khách, gia hạn +10/+30 ngày. Danh sách lưu chung trong Google Sheet với tool Hay Day Shop.</div>
 <div class="card">
-<h2 style="margin:0 0 8px;font-size:19px">🏠 Khách Barn / Silo còn mấy ngày <span id="rentalCount"></span></h2>
+<h2 style="margin:0 0 8px;font-size:19px">🏠 Khách Barn / Silo / Mở Đất còn mấy ngày <span id="rentalCount"></span></h2>
 <div class="grid" style="margin-top:0">
 <div><label for="rCustomer">Tên khách (Zalo)</label><input id="rCustomer" placeholder="Ví dụ: Anh Tuấn"></div>
 <div><label for="rFarm">Tên farm</label><input id="rFarm" placeholder="Tên farm trong game"></div>
 <div><label for="rFarmCode">Mã farm</label><input id="rFarmCode" placeholder="Ví dụ: #ABC123" autocapitalize="characters"></div>
-<div><label for="rKind">Loại</label><select id="rKind"><option>Barn + Silo</option><option>Barn</option><option>Silo</option></select></div>
+<div><label for="rKind">Loại</label><select id="rKind"><option>Barn + Silo</option><option>Barn</option><option>Silo</option><option>Mở Đất</option><option>Barn + Silo + Mở Đất</option></select></div>
 <div><label for="rPlan">Gói khách mua</label><select id="rPlan">
 <option value="10">10 ngày</option>
 <option value="30" selected>1 tháng (30 ngày)</option>
@@ -67,7 +67,7 @@ h2{font-size:16px;margin:0 0 10px}
 <div><label for="rStart">Ngày bắt đầu</label><input id="rStart" type="date"></div>
 </div>
 <div style="margin-top:10px"><label for="rNote">Ghi chú (không bắt buộc)</label><input id="rNote" placeholder="Ví dụ: cố định 1 farm / 1 ngày 2 farm"></div>
-<button type="button" class="primary" id="rAdd">➕ Thêm khách Barn / Silo</button>
+<button type="button" class="primary" id="rAdd">➕ Thêm khách</button>
 <div class="status" id="rentalMsg"></div>
 <div style="margin-top:12px"><label for="rSearch">Tìm khách / farm</label><input id="rSearch" placeholder="Gõ tên khách hoặc tên farm…"></div>
 <div class="row"><button type="button" id="rRefresh">↻ Tải lại danh sách</button></div>
@@ -154,7 +154,7 @@ $('ping').onclick=function(){
     .catch(function(e){setConn('Không gọi được Apps Script: '+(e&&e.message?e.message:e),'err');});
 };
 
-/* ===== Khách Barn / Silo còn mấy ngày ===== */
+/* ===== Khách Barn / Silo / Mở Đất còn mấy ngày ===== */
 var rentals=[];
 function dateOnly(d){var x=new Date(d);return new Date(x.getFullYear(),x.getMonth(),x.getDate());}
 function daysLeft(endIso){
