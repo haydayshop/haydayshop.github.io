@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><script>if(!/[?&]v=462/.test(location.search))location.replace(location.pathname+"?v=462");</script>
+<meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><script>if(!/[?&]v=463/.test(location.search))location.replace(location.pathname+"?v=463");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</title>
@@ -48,7 +48,7 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Bản 4.62 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.63 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
 <div class="card" style="display:none">
 <label for="item">Món hàng</label>
@@ -87,7 +87,7 @@ h2{font-size:16px;margin:0 0 10px}
 <label for="stockSearch">Tìm món</label>
 <input id="stockSearch" type="search" placeholder="Gõ tên món, ví dụ: Cơm Chiên" autocomplete="off">
 <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:400"><input id="stockOnlyMissing" type="checkbox" style="width:auto"> Chỉ hiện món chưa nhập giá / tồn kho</label>
-<div style="margin-top:10px"><label for="stockItem">Món hàng</label><select id="stockItem"></select></div>
+<div style="margin-top:10px"><label for="stockItem">Món hàng <span id="stockCount"></span></label><select id="stockItem"></select></div>
 <div class="sheet" id="stockInfo">Đang lấy dữ liệu kho từ Google Sheet…</div>
 <div class="grid">
 <div><label for="stockPrice">Giá bán 1 set (đồng)</label><input id="stockPrice" inputmode="numeric" placeholder="Ví dụ: 3000"></div>
@@ -768,6 +768,7 @@ function refreshStockOptions(){
     o.textContent=it.name+(stockMissing(it.id)?' — chưa nhập':'');
     selEl.appendChild(o);
   });
+  $('stockCount').textContent='('+selEl.options.length+'/'+FALLBACK_ITEMS.length+' món)';
   if(keep&&Array.prototype.some.call(selEl.options,function(o){return o.value===keep;}))selEl.value=keep;
   return selEl.value||'';
 }
