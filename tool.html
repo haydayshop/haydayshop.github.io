@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><script>if(!/[?&]v=461/.test(location.search))location.replace(location.pathname+"?v=461");</script>
+<meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><script>if(!/[?&]v=462/.test(location.search))location.replace(location.pathname+"?v=462");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</title>
@@ -48,7 +48,7 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div class="wrap">
 <h1>🌾 Hay Day Shop — Tool tính giá, set hàng &amp; tồn kho</h1>
-<div class="sub">Bản 4.61 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
+<div class="sub">Bản 4.62 · Trang nội bộ của shop. Giá và tồn kho tự lấy từ Google Sheet, làm mới mỗi 60 giây. Giao hàng xong bấm <b>Đã giao — trừ kho</b> để trừ thẳng vào Sheet.</div>
 
 <div class="card" style="display:none">
 <label for="item">Món hàng</label>
@@ -79,6 +79,26 @@ h2{font-size:16px;margin:0 0 10px}
 <div class="row"><button type="button" id="copy">Sao chép phiếu</button><button type="button" id="clear">Xóa phiếu</button></div>
 <button type="button" class="deliver" id="deliver" disabled>✅ Đã giao — trừ kho</button>
 <div class="status" id="status"></div>
+</div>
+
+<div class="card">
+<h2 style="margin:0 0 8px;font-size:19px">📦 Cập nhật kho</h2>
+<div class="hint" style="margin:0 0 10px">Chủ shop nhập trực tiếp giá, số món mỗi set và tồn kho tại đây, bấm Lưu là ghi thẳng vào Google Sheet, web khách tự cập nhật sau tối đa 60 giây. Cần URL + mật khẩu quản trị ở mục Cài đặt kết nối bên dưới.</div>
+<label for="stockSearch">Tìm món</label>
+<input id="stockSearch" type="search" placeholder="Gõ tên món, ví dụ: Cơm Chiên" autocomplete="off">
+<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:400"><input id="stockOnlyMissing" type="checkbox" style="width:auto"> Chỉ hiện món chưa nhập giá / tồn kho</label>
+<div style="margin-top:10px"><label for="stockItem">Món hàng</label><select id="stockItem"></select></div>
+<div class="sheet" id="stockInfo">Đang lấy dữ liệu kho từ Google Sheet…</div>
+<div class="grid">
+<div><label for="stockPrice">Giá bán 1 set (đồng)</label><input id="stockPrice" inputmode="numeric" placeholder="Ví dụ: 3000"></div>
+<div><label for="stockPack">Số món / 1 set</label><input id="stockPack" inputmode="numeric" placeholder="Ví dụ: 100"></div>
+<div><label for="stockQty">Số món lẻ trong game</label><input id="stockQty" inputmode="numeric" placeholder="Ví dụ: 250"></div>
+<div><label for="stockSets">Hoặc số set còn</label><input id="stockSets" inputmode="numeric" placeholder="Ví dụ: 2"></div>
+</div>
+<div class="hint">Nhập số món lẻ hoặc số set đều được, hai ô tự quy đổi cho nhau. Để trống giá / số món lẻ là xóa số đó khỏi Sheet (web hiện “liên hệ shop”).</div>
+<button type="button" class="primary" id="stockSave">💾 Lưu vào Sheet</button>
+<div class="row"><button type="button" id="stockSaveNext">💾 Lưu + món chưa nhập tiếp theo</button></div>
+<div class="status" id="stockMsg"></div>
 </div>
 
 <div class="card">
@@ -429,9 +449,9 @@ function loadSheet(){
           it.name=(id.charAt(0)==='s')?(base+' — '+d):base;
         }
       });
-      refreshOptionLabels();applySheetToInputs();save();syncInputs();render();
+      refreshOptionLabels();applySheetToInputs();save();syncInputs();render();refreshStock(false);
     })
-    .catch(function(){sheetOk=false;render();});
+    .catch(function(){sheetOk=false;render();refreshStock(false);});
 }
 
 sel.onchange=function(){
@@ -727,6 +747,125 @@ $('notifyBtn').onclick=function(){
     if(p==='granted')beep();
   });
 };
+
+
+/* ===== Cập nhật kho trực tiếp ===== */
+var stockTouched=false,stockSaving=false;
+function stockMissing(id){
+  var sh=sheet[id];
+  if(sheetOk&&sh)return sh.price===null||sh.price===undefined||sh.qty===null||sh.qty===undefined;
+  return !byId[id].price;
+}
+function refreshStockOptions(){
+  var selEl=$('stockItem'),keep=selEl.value;
+  var q=normName($('stockSearch').value),only=$('stockOnlyMissing').checked;
+  selEl.innerHTML='';
+  FALLBACK_ITEMS.forEach(function(x){
+    var it=byId[x[0]];
+    if(only&&!stockMissing(it.id))return;
+    if(q&&normName(it.name).indexOf(q)<0)return;
+    var o=document.createElement('option');o.value=it.id;
+    o.textContent=it.name+(stockMissing(it.id)?' — chưa nhập':'');
+    selEl.appendChild(o);
+  });
+  if(keep&&Array.prototype.some.call(selEl.options,function(o){return o.value===keep;}))selEl.value=keep;
+  return selEl.value||'';
+}
+function fillStockInputs(){
+  var id=$('stockItem').value,it=byId[id],sh=sheet[id];
+  if(!it){$('stockInfo').textContent='Không có món nào khớp bộ lọc.';return;}
+  var priceVal=sh&&sh.price!==null&&sh.price!==undefined?sh.price:(it.price||'');
+  var qtyVal=sh&&sh.qty!==null&&sh.qty!==undefined?sh.qty:'';
+  $('stockPrice').value=priceVal===''?'':String(priceVal);
+  $('stockPack').value=String(it.pack);
+  $('stockPack').disabled=id.charAt(0)==='s';
+  $('stockQty').value=qtyVal===''?'':String(qtyVal);
+  $('stockSets').value=qtyVal===''?'':String(Math.floor(qtyVal/it.pack));
+  $('stockInfo').innerHTML='<b>'+escHtml(it.name)+'</b> trong Sheet: gói <b>'+escHtml(sh&&sh.detail?sh.detail:(fmt(it.pack)+' món'))+'</b>'
+    +' · giá <b>'+(priceVal===''?'chưa nhập':fmt(priceVal)+'đ/set')+'</b>'
+    +' · tồn <b>'+(qtyVal===''?'chưa nhập':fmt(qtyVal)+' món lẻ ('+fmt(Math.floor(qtyVal/it.pack))+' set)')+'</b>';
+  stockTouched=false;
+}
+function refreshStock(force){
+  var before=$('stockItem').value;
+  var id=refreshStockOptions();
+  if(force||!stockTouched||id!==before)fillStockInputs();
+}
+function stockMsg(msg,kind){var el=$('stockMsg');el.textContent=msg||'';el.className='status'+(kind?' '+kind:'');}
+$('stockSearch').addEventListener('input',function(){refreshStock(true);});
+$('stockOnlyMissing').addEventListener('change',function(){refreshStock(true);});
+$('stockItem').addEventListener('change',function(){fillStockInputs();stockMsg('');});
+['stockPrice','stockPack','stockQty','stockSets'].forEach(function(id){
+  $(id).addEventListener('input',function(){stockTouched=true;});
+});
+$('stockSets').addEventListener('input',function(){
+  var pack=num($('stockPack').value);
+  if(has($('stockSets').value)&&pack>0)$('stockQty').value=String(Math.round(num($('stockSets').value)*pack));
+});
+$('stockQty').addEventListener('input',function(){
+  var pack=num($('stockPack').value);
+  $('stockSets').value=has($('stockQty').value)&&pack>0?String(Math.floor(num($('stockQty').value)/pack)):'';
+});
+function nextMissingId(afterId){
+  var ids=FALLBACK_ITEMS.map(function(x){return x[0];});
+  var start=ids.indexOf(afterId);
+  for(var k=1;k<=ids.length;k++){
+    var id=ids[(start+k)%ids.length];
+    if(stockMissing(id))return id;
+  }
+  return '';
+}
+function saveStock(next){
+  if(stockSaving)return;
+  var id=$('stockItem').value,it=byId[id];
+  if(!it){stockMsg('Chưa chọn món nào.','err');return;}
+  var c=connInfo();
+  if(c.error){stockMsg(c.error,'err');$('settings').open=true;return;}
+  var priceRaw=$('stockPrice').value.trim(),qtyRaw=$('stockQty').value.trim(),packRaw=$('stockPack').value.trim();
+  var priceVal=priceRaw===''?null:num(priceRaw);
+  var qtyVal=qtyRaw===''?null:num(qtyRaw);
+  var packVal=num(packRaw);
+  if(priceVal!==null&&(!Number.isInteger(priceVal)||priceVal<0)){stockMsg('Giá phải là số nguyên từ 0 trở lên, hoặc để trống.','err');return;}
+  if(qtyVal!==null&&(!Number.isInteger(qtyVal)||qtyVal<0)){stockMsg('Số món lẻ phải là số nguyên từ 0 trở lên, hoặc để trống.','err');return;}
+  if(id.charAt(0)!=='s'&&(!Number.isInteger(packVal)||packVal<=0)){stockMsg('Số món / 1 set phải là số nguyên lớn hơn 0.','err');return;}
+  var sh=sheet[id];
+  var clearing=(priceVal===null&&sh&&sh.price!==null&&sh.price!==undefined)||(qtyVal===null&&sh&&sh.qty!==null&&sh.qty!==undefined);
+  if(clearing&&!window.confirm('Bạn đang để trống giá hoặc số món lẻ của '+it.name+', lưu sẽ xóa số đó khỏi Sheet. Tiếp tục?'))return;
+  var payload={action:'updateItem',password:c.password,id:id,price:priceVal,qty:qtyVal};
+  if(id.charAt(0)!=='s'&&packVal!==it.pack)payload.detail=packVal+' cái';
+  stockSaving=true;$('stockSave').disabled=true;$('stockSaveNext').disabled=true;
+  stockMsg('Đang lưu '+it.name+' vào Sheet…');
+  postApps(c.url,payload)
+    .then(function(res){
+      if(res&&res.ok){
+        stockTouched=false;
+        return loadSheet().then(function(){
+          if(next){
+            var nid=nextMissingId(id);
+            if(nid){
+              $('stockOnlyMissing').checked=true;$('stockSearch').value='';
+              refreshStockOptions();$('stockItem').value=nid;fillStockInputs();
+              stockMsg('Đã lưu '+it.name+'. Tiếp theo: '+byId[nid].name+' — nhập giá và tồn rồi bấm Lưu.','ok');
+            }else{
+              refreshStock(true);
+              stockMsg('Đã lưu '+it.name+'. Không còn món nào chưa nhập giá/tồn. 🎉','ok');
+            }
+          }else{
+            refreshStockOptions();$('stockItem').value=id;fillStockInputs();
+            stockMsg('Đã lưu '+it.name+' vào Sheet. Web khách cập nhật sau tối đa 60 giây.','ok');
+          }
+        });
+      }
+      if(res&&res.error==='invalid'&&/action/.test(String(res.message||''))){
+        stockMsg('Apps Script trên Google chưa có lệnh cập nhật kho. Cần dán lại file apps-script/Code.gs mới nhất vào Apps Script rồi Deploy bản mới (Manage deployments > Edit > New version) một lần, giữ nguyên URL.','err');
+      }else stockMsg(describeError(res),'err');
+    })
+    .catch(function(e){stockMsg('Không gọi được máy chủ: '+(e&&e.message?e.message:e),'err');})
+    .then(function(){stockSaving=false;$('stockSave').disabled=false;$('stockSaveNext').disabled=false;});
+}
+$('stockSave').onclick=function(){saveStock(false);};
+$('stockSaveNext').onclick=function(){saveStock(true);};
+refreshStock(true);
 
 loadOrders(false);setInterval(function(){loadOrders(true);},30000);
 refreshWebStatus();setInterval(refreshWebStatus,60000);

@@ -20,6 +20,9 @@
  *
  * CÁCH HOẠT ĐỘNG:
  * - Nhận POST JSON {action:'ping'|'deliver', password, orderId, lines:[{id,sets}]}.
+ * - 'updateItem': chủ shop sửa trực tiếp giá (cột E), gói (cột D) và
+ *   số món lẻ (cột G) của một món từ trang tool.html; giá/qty để null
+ *   là xóa ô đó, không gửi trường nào thì giữ nguyên trường đó.
  * - 'deliver': khóa toàn bộ thao tác bằng LockService, kiểm tra TẤT CẢ dòng
  *   trước (món tồn tại, cột G đã có số, đủ món lẻ) rồi mới trừ cột G cho
  *   tất cả. Có lỗi ở bất kỳ dòng nào thì không trừ món nào.
@@ -60,6 +63,7 @@ function doPost(e) {
     }
     if (body.action === 'ping') return json_({ ok: true, status: 'pong' });
     if (body.action === 'deliver') return deliver_(body);
+    if (body.action === 'updateItem') return updateItem_(body);
     if (body.action === 'setStatus') return setStatus_(body);
     if (body.action === 'setNotice') return setNotice_(body);
     if (body.action === 'listOrders') return listOrders_(body);
@@ -69,7 +73,7 @@ function doPost(e) {
     if (body.action === 'addRental') return addRental_(body);
     if (body.action === 'extendRental') return extendRental_(body);
     if (body.action === 'deleteRental') return deleteRental_(body);
-    return json_({ ok: false, error: 'invalid', message: 'action không hợp lệ (chỉ nhận ping hoặc deliver).' });
+    return json_({ ok: false, error: 'invalid', message: 'action không hợp lệ.' });
   } catch (err) {
     return json_({ ok: false, error: 'server_error', message: 'Lỗi máy chủ: ' + err.message });
   }
@@ -180,6 +184,70 @@ function deliver_(body) {
   }
 }
 
+
+/* ===== Chủ shop cập nhật kho trực tiếp từ tool.html =====
+ * body: {action:'updateItem', password, id, price?, qty?, detail?}
+ * price = giá 1 set (cột E), qty = số món lẻ (cột G), detail = gói (cột D,
+ * ví dụ "100 cái"). Trường nào không gửi thì giữ nguyên; gửi null là xóa ô. */
+function updateItem_(body) {
+  var id = String(body.id || '').trim();
+  if (!/^[a-z][0-9]{2,3}$/.test(id)) {
+    return json_({ ok: false, error: 'invalid', message: 'Mã món không hợp lệ: "' + id + '".' });
+  }
+  var hasPrice = Object.prototype.hasOwnProperty.call(body, 'price');
+  var hasQty = Object.prototype.hasOwnProperty.call(body, 'qty');
+  var hasDetail = Object.prototype.hasOwnProperty.call(body, 'detail');
+  if (!hasPrice && !hasQty && !hasDetail) {
+    return json_({ ok: false, error: 'invalid', message: 'Không có gì để cập nhật.' });
+  }
+  var price = null, qty = null, detail = '';
+  if (hasPrice && body.price !== null) {
+    price = Number(body.price);
+    if (!isFinite(price) || Math.floor(price) !== price || price < 0 || price > 100000000) {
+      return json_({ ok: false, error: 'invalid', message: 'Giá phải là số nguyên từ 0 đến 100.000.000.' });
+    }
+  }
+  if (hasQty && body.qty !== null) {
+    qty = Number(body.qty);
+    if (!isFinite(qty) || Math.floor(qty) !== qty || qty < 0 || qty > 10000000) {
+      return json_({ ok: false, error: 'invalid', message: 'Số món lẻ phải là số nguyên từ 0 đến 10.000.000.' });
+    }
+  }
+  if (hasDetail) {
+    detail = String(body.detail || '').trim().slice(0, 80);
+    if (!/^[0-9]/.test(detail)) {
+      return json_({ ok: false, error: 'invalid', message: 'Gói phải bắt đầu bằng số món mỗi set, ví dụ "100 cái".' });
+    }
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var kho = ss.getSheetByName(SHEET_KHO);
+    if (!kho) return json_({ ok: false, error: 'server_error', message: 'Không thấy tab "' + SHEET_KHO + '" trong Sheet.' });
+    var values = kho.getDataRange().getValues();
+    for (var r = 1; r < values.length; r++) {
+      if (String(values[r][COT_MA - 1] || '').trim() !== id) continue;
+      var row = r + 1;
+      if (hasDetail) kho.getRange(row, 4).setValue(detail);
+      if (hasPrice) kho.getRange(row, 5).setValue(price === null ? '' : price);
+      if (hasQty) kho.getRange(row, COT_LE).setValue(qty === null ? '' : qty);
+      SpreadsheetApp.flush();
+      var pack = packOf_(id, hasDetail ? detail : values[r][3]);
+      return json_({ ok: true, status: 'updated', item: {
+        id: id, name: String(values[r][COT_TEN - 1] || id),
+        detail: hasDetail ? detail : String(values[r][3] || ''),
+        price: hasPrice ? price : (values[r][4] === '' ? null : Number(values[r][4])),
+        qty: hasQty ? qty : (values[r][COT_LE - 1] === '' ? null : Number(values[r][COT_LE - 1])),
+        pack: pack
+      }});
+    }
+    return json_({ ok: false, error: 'unknown_item', message: 'Mã món ' + id + ' không có trong Sheet.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function getHistorySheet_(ss) {
   var sheet = ss.getSheetByName(SHEET_LICH_SU);
   if (!sheet) {
@@ -261,7 +329,7 @@ function createOrder_(body) {
   for (var i = 0; i < body.lines.length; i++) {
     var l = body.lines[i] || {};
     var id = String(l.id || '').trim(), sets = Number(l.sets), price = Number(l.price);
-    if (!/^[a-z][0-9]{2}$/.test(id) || !isFinite(sets) || Math.floor(sets) !== sets || sets <= 0 || sets > 999 ||
+    if (!/^[a-z][0-9]{2,3}$/.test(id) || !isFinite(sets) || Math.floor(sets) !== sets || sets <= 0 || sets > 999 ||
         !isFinite(price) || price < 0 || price > 100000000) {
       return json_({ ok: false, error: 'invalid', message: 'Dòng đơn không hợp lệ.' });
     }
